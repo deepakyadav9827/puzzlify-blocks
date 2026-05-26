@@ -21,7 +21,8 @@ import { cn } from '@/lib/utils';
 
 export default function GridGlowGame() {
   const [grid, setGrid] = useState<Grid>(createEmptyGrid());
-  const [availableShapes, setAvailableShapes] = useState<(Shape | null)[]>(getRandomShapes());
+  // Initialize with nulls to avoid hydration mismatch from random generation during SSR
+  const [availableShapes, setAvailableShapes] = useState<(Shape | null)[]>([null, null, null]);
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -46,6 +47,9 @@ export default function GridGlowGame() {
     
     const savedStats = localStorage.getItem('gridglow-stats');
     if (savedStats) statsRef.current = JSON.parse(savedStats);
+
+    // Randomize pieces only after mounting on the client to prevent hydration mismatch
+    setAvailableShapes(getRandomShapes());
   }, []);
 
   useEffect(() => {
@@ -132,7 +136,7 @@ export default function GridGlowGame() {
       setIsGameOver(false);
       setAvailableShapes(getRandomShapes());
     } catch (err) {
-      console.error(err);
+      // Error is handled globally by listener
     } finally {
       setIsLoadingChallenge(false);
     }

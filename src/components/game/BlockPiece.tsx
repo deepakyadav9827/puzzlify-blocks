@@ -31,8 +31,8 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, inde
         isGhost && "opacity-50 grayscale pointer-events-none"
       )}
       style={{
-        width: shape.width * size,
-        height: shape.height * size,
+        width: `${shape.width * size}px`,
+        height: `${shape.height * size}px`,
       }}
     >
       {shape.blocks.map(([r, c], i) => (
@@ -40,11 +40,11 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, inde
           key={i}
           className="absolute block-unit"
           style={{
-            top: r * size,
-            left: c * size,
-            width: size - 2,
-            height: size - 2,
-            margin: 1,
+            top: `${r * size}px`,
+            left: `${c * size}px`,
+            width: `${size - 2}px`,
+            height: `${size - 2}px`,
+            margin: "1px",
           }}
         />
       ))}
