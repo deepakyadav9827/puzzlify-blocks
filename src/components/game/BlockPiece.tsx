@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Shape } from '@/lib/game-logic';
 import { cn } from '@/lib/utils';
@@ -5,17 +6,23 @@ import { cn } from '@/lib/utils';
 interface BlockPieceProps {
   shape: Shape;
   onDragStart?: (e: React.DragEvent, index: number) => void;
+  onDragEnd?: (e: React.DragEvent) => void;
   index: number;
   isGhost?: boolean;
 }
 
-export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, index, isGhost }) => {
-  const size = 30; // Unit size in px
+export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDragEnd, index, isGhost }) => {
+  const size = 26; // Reduced slightly for preview slots
 
   const handleDragStart = (e: React.DragEvent) => {
     if (onDragStart) {
-      // Removed the code that set a transparent drag image to fix the "invisible drag" issue
       onDragStart(e, index);
+    }
+  };
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    if (onDragEnd) {
+      onDragEnd(e);
     }
   };
 
@@ -23,6 +30,7 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, inde
     <div
       draggable={!isGhost}
       onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
       className={cn(
         "relative transition-transform cursor-grab active:cursor-grabbing hover:scale-105",
         isGhost && "opacity-50 grayscale pointer-events-none"
