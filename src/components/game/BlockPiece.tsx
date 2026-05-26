@@ -14,10 +14,7 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, inde
 
   const handleDragStart = (e: React.DragEvent) => {
     if (onDragStart) {
-      // Set preview image to empty or custom if needed
-      const img = new Image();
-      img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-      e.dataTransfer.setDragImage(img, 0, 0);
+      // Removed the code that set a transparent drag image to fix the "invisible drag" issue
       onDragStart(e, index);
     }
   };
