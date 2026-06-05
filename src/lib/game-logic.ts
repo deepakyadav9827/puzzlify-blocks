@@ -40,9 +40,13 @@ export const SHAPES: Shape[] = [
   { id: 'Z', blocks: [[0, 0], [0, 1], [1, 1], [1, 2]], width: 3, height: 2 },
   { id: 'S', blocks: [[0, 1], [0, 2], [1, 0], [1, 1]], width: 3, height: 2 },
   
-  // Special
+  // Special / Complex
   { id: 'plus', blocks: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]], width: 3, height: 3 },
   { id: 'corner-small', blocks: [[0, 0], [0, 1], [1, 0]], width: 2, height: 2 },
+  { id: 'stair-left', blocks: [[0,0], [1,0], [1,1], [2,1]], width: 2, height: 3 },
+  { id: 'stair-right', blocks: [[0,1], [1,1], [1,0], [2,0]], width: 2, height: 3 },
+  { id: 'big-T', blocks: [[0,0], [0,1], [0,2], [1,1], [2,1]], width: 3, height: 3 },
+  { id: 'U-shape', blocks: [[0,0], [1,0], [1,1], [1,2], [0,2]], width: 3, height: 2 },
 ];
 
 export function createEmptyGrid(size = 8): Grid {

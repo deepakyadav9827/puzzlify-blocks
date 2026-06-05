@@ -17,10 +17,11 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDr
   const size = 28; 
 
   const handleDragStart = (e: React.DragEvent) => {
-    // Set a custom drag image to avoid the default ghosting behavior
-    // but keep it subtle. We actually want the user to see the piece.
     e.dataTransfer.setData('piece-index', index.toString());
     e.dataTransfer.effectAllowed = 'move';
+    
+    // Add a class for visual feedback if needed, but the main grid logic 
+    // in page.tsx now handles hiding the piece when draggedShapeIndex matches.
     
     if (onDragStart) {
       onDragStart(e);

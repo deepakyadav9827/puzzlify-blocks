@@ -248,9 +248,14 @@ export default function GridGlowGame() {
           {grid.map((row, r) => row.map((cell, c) => {
             const isClearing = clearingLines.rows.includes(r) || clearingLines.cols.includes(c);
             
-            const isGhost = draggedShapeIndex !== null && hoverCell && 
-                            canPlaceShape(grid, availableShapes[draggedShapeIndex]!, hoverCell.r, hoverCell.c) &&
-                            availableShapes[draggedShapeIndex]!.blocks.some(([dr, dc]) => hoverCell.r + dr === r && hoverCell.c + dc === c);
+            // Fixed Ghost Logic: Check if current r,c is part of the dragged shape relative to hover position
+            let isGhost = false;
+            if (draggedShapeIndex !== null && hoverCell) {
+              const shape = availableShapes[draggedShapeIndex];
+              if (shape && canPlaceShape(grid, shape, hoverCell.r, hoverCell.c)) {
+                isGhost = shape.blocks.some(([dr, dc]) => (hoverCell.r + dr === r) && (hoverCell.c + dc === c));
+              }
+            }
 
             return (
               <div
@@ -296,15 +301,20 @@ export default function GridGlowGame() {
           {availableShapes.map((shape, i) => (
             <div key={i} className="flex items-center justify-center w-1/3 min-h-[90px] relative">
               {shape ? (
-                <BlockPiece 
-                  shape={shape} 
-                  index={i} 
-                  onDragStart={() => setDraggedShapeIndex(i)}
-                  onDragEnd={() => {
-                    setDraggedShapeIndex(null);
-                    setHoverCell(null);
-                  }}
-                />
+                <div className={cn(
+                  "transition-all duration-300",
+                  draggedShapeIndex === i ? "opacity-0 scale-0 pointer-events-none" : "opacity-100 scale-100"
+                )}>
+                  <BlockPiece 
+                    shape={shape} 
+                    index={i} 
+                    onDragStart={() => setDraggedShapeIndex(i)}
+                    onDragEnd={() => {
+                      setDraggedShapeIndex(null);
+                      setHoverCell(null);
+                    }}
+                  />
+                </div>
               ) : (
                 <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center animate-pulse">
                   <div className="w-2 h-2 rounded-full bg-primary/20" />
