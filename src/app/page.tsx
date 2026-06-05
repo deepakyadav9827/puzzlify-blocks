@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -14,7 +13,6 @@ import {
   checkValidMoves 
 } from '@/lib/game-logic';
 import { BlockPiece } from '@/components/game/BlockPiece';
-import { generateDailyChallengeLevel } from '@/ai/flows/generate-daily-challenge-level';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { 
@@ -23,7 +21,6 @@ import {
   Star, 
   Loader2, 
   Sparkles, 
-  BrainCircuit,
   Target,
   Hammer,
   Bomb,
@@ -33,7 +30,6 @@ import {
   History
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { toast } from '@/hooks/use-toast';
 
 export default function GridGlowGame() {
   const [grid, setGrid] = useState<Grid>(createEmptyGrid());
@@ -45,8 +41,6 @@ export default function GridGlowGame() {
   const [level, setLevel] = useState(1);
   const [xp, setXp] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
-  const [isLoadingChallenge, setIsLoadingChallenge] = useState(false);
-  const [dailyChallenge, setDailyChallenge] = useState<{ message: string, difficulty: string } | null>(null);
   const [isSoundEnabled, setIsSoundEnabled] = useState(true);
   const [isShaking, setIsShaking] = useState(false);
   
@@ -59,6 +53,7 @@ export default function GridGlowGame() {
 
   const [draggedShapeIndex, setDraggedShapeIndex] = useState<number | null>(null);
   const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [hoverCell, setHoverCell] = useState<{ r: number, c: number } | null>(null);
   const [clearingLines, setClearingLines] = useState<{ rows: number[], cols: number[] }>({ rows: [], cols: [] });
   const [hasHydrated, setHasHydrated] = useState(false);
@@ -101,17 +96,11 @@ export default function GridGlowGame() {
       const threshold = level * 1000;
       if (nextXp >= threshold) {
         setLevel(l => l + 1);
-        playSound('level-up');
         return nextXp - threshold;
       }
       return nextXp;
     });
   }, [level]);
-
-  const playSound = useCallback((type: string) => {
-    if (!isSoundEnabled) return;
-    // Sound logic placeholder
-  }, [isSoundEnabled]);
 
   const refreshPiecesIfNeeded = useCallback((newShapes: (Shape | null)[], currentGrid: Grid) => {
     const activeShapes = newShapes.filter(s => s !== null);
@@ -120,22 +109,26 @@ export default function GridGlowGame() {
       setAvailableShapes(fresh);
       if (!checkValidMoves(currentGrid, fresh)) {
         setIsGameOver(true);
-        playSound('game-over');
       }
     } else {
       setAvailableShapes(newShapes);
       if (!checkValidMoves(currentGrid, newShapes)) {
         setIsGameOver(true);
-        playSound('game-over');
       }
     }
-  }, [playSound]);
+  }, []);
 
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index]) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      // Calculate offset so the piece doesn't "jump" to center of mouse
+      setDragOffset({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      });
       setDraggedShapeIndex(index);
       setDragPosition({ x: e.clientX, y: e.clientY });
-      // Cache grid bounds at start of drag for performance
+      
       if (gridRef.current) {
         gridRectRef.current = gridRef.current.getBoundingClientRect();
       }
@@ -145,21 +138,29 @@ export default function GridGlowGame() {
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
     
+    // Smooth tracking
     setDragPosition({ x: e.clientX, y: e.clientY });
 
     const rect = gridRectRef.current;
     if (rect) {
-      const cellSize = rect.width / 8;
-      const r = Math.floor((e.clientY - rect.top) / cellSize);
-      const c = Math.floor((e.clientX - rect.left) / cellSize);
+      const cellSize = (rect.width - 24) / 8; // Grid padding is p-3 (12px * 2)
+      const relativeX = e.clientX - rect.left - 12; // Adjusted for padding
+      const relativeY = e.clientY - rect.top - 12;
+
+      // Calculate row/col based on the visual top-left of the dragged piece
+      // Block size in tray is fixed 30px, so we adjust based on grab offset
+      const r = Math.round((relativeY - dragOffset.y) / cellSize);
+      const c = Math.round((relativeX - dragOffset.x) / cellSize);
 
       if (r >= 0 && r < 8 && c >= 0 && c < 8) {
-        setHoverCell({ r, c });
+        if (hoverCell?.r !== r || hoverCell?.c !== c) {
+          setHoverCell({ r, c });
+        }
       } else {
-        setHoverCell(null);
+        if (hoverCell !== null) setHoverCell(null);
       }
     }
-  }, [draggedShapeIndex]);
+  }, [draggedShapeIndex, dragOffset, hoverCell]);
 
   const handlePointerUp = useCallback(() => {
     if (draggedShapeIndex === null) return;
@@ -176,7 +177,6 @@ export default function GridGlowGame() {
         
         if (rows.length > 0 || cols.length > 0) {
           setClearingLines({ rows, cols });
-          playSound('clear');
           if (rows.length + cols.length >= 2) setIsShaking(true);
           
           setTimeout(() => {
@@ -201,14 +201,13 @@ export default function GridGlowGame() {
             const nextShapes = [...availableShapes];
             nextShapes[draggedShapeIndex] = null;
             refreshPiecesIfNeeded(nextShapes, clearedGrid);
-          }, 300); // Faster clear animation
+          }, 300);
         } else {
           setGrid(nextGrid);
           setScore(prev => prev + points);
           addXp(points);
           setCombo(0);
           setStreak(0);
-          playSound('place');
           const nextShapes = [...availableShapes];
           nextShapes[draggedShapeIndex] = null;
           refreshPiecesIfNeeded(nextShapes, nextGrid);
@@ -220,7 +219,7 @@ export default function GridGlowGame() {
     setHoverCell(null);
     gridRectRef.current = null;
     saveStats();
-  }, [draggedShapeIndex, availableShapes, hoverCell, grid, combo, streak, refreshPiecesIfNeeded, addXp, playSound, saveStats]);
+  }, [draggedShapeIndex, availableShapes, hoverCell, grid, combo, streak, refreshPiecesIfNeeded, addXp, saveStats]);
 
   useEffect(() => {
     if (draggedShapeIndex !== null) {
@@ -243,7 +242,6 @@ export default function GridGlowGame() {
       nextGrid[r][c] = null;
       setGrid(nextGrid);
       setPowerups(prev => ({ ...prev, hammer: Math.max(0, prev.hammer - 1) }));
-      playSound('hammer');
     } else if (activePowerup === 'bomb') {
       const nextGrid = grid.map(row => [...row]);
       for (let dr = -1; dr <= 1; dr++) {
@@ -254,7 +252,6 @@ export default function GridGlowGame() {
       }
       setGrid(nextGrid);
       setPowerups(prev => ({ ...prev, bomb: Math.max(0, prev.bomb - 1) }));
-      playSound('bomb');
     }
     setActivePowerup(null);
   };
@@ -263,7 +260,6 @@ export default function GridGlowGame() {
     if (powerups.shuffle <= 0) return;
     setAvailableShapes(getRandomShapes());
     setPowerups(prev => ({ ...prev, shuffle: prev.shuffle - 1 }));
-    playSound('shuffle');
   };
 
   const resetGame = () => {
@@ -277,7 +273,6 @@ export default function GridGlowGame() {
     setCombo(0);
     setStreak(0);
     setIsGameOver(false);
-    setDailyChallenge(null);
   };
 
   if (!hasHydrated) {
@@ -290,11 +285,11 @@ export default function GridGlowGame() {
 
   return (
     <div className={cn(
-      "flex flex-col items-center min-h-screen p-4 bg-background text-foreground font-body overflow-hidden selection-none touch-none",
+      "flex flex-col items-center min-h-screen p-4 bg-background text-foreground font-body overflow-hidden select-none touch-none",
       isShaking && "shake"
     )}>
       
-      {/* HEADER: Score and Progression */}
+      {/* HEADER */}
       <div className="w-full max-w-[420px] mb-4 glass-panel p-4 rounded-3xl mt-4">
         <div className="flex items-center justify-between mb-4">
           <div className="flex flex-col">
@@ -329,7 +324,7 @@ export default function GridGlowGame() {
       </div>
 
       {/* THE GRID */}
-      <div className="relative group perspective-1000">
+      <div className="relative">
         <div 
           ref={gridRef}
           className="grid grid-cols-8 grid-rows-8 gap-1.5 p-3 glass-panel rounded-[2.5rem] border border-white/5 shadow-[0_0_50px_rgba(0,0,0,0.5)] relative overflow-hidden"
@@ -356,14 +351,13 @@ export default function GridGlowGame() {
                 onClick={() => handleCellClick(r, c)}
                 className={cn(
                   "grid-cell w-full h-full rounded-md relative cursor-pointer",
-                  isClearing && "animate-line-burst z-20",
-                  activePowerup && "hover:bg-primary/10"
+                  isClearing && "animate-line-burst z-20"
                 )}
               >
                 {cell !== null && !isClearing && (
                   <div className="absolute inset-0 block-unit m-0.5 animate-in fade-in zoom-in duration-300 neon-glow" />
                 )}
-                {ghostType === 'valid' && cell === null && (
+                {ghostType === 'valid' && (
                    <div className="absolute inset-0 block-ghost-valid m-0.5" />
                 )}
                 {ghostType === 'invalid' && (
@@ -384,7 +378,7 @@ export default function GridGlowGame() {
         )}
       </div>
 
-      {/* BOTTOM TOOLS & PIECES */}
+      {/* TOOLS & PIECES */}
       <div className="w-full max-w-[420px] mt-6 space-y-6">
         <div className="flex justify-between items-center px-4 py-2 glass-panel rounded-2xl border border-white/5">
            <Button 
@@ -429,7 +423,7 @@ export default function GridGlowGame() {
                 <div 
                   className={cn(
                     "transition-all duration-200",
-                    draggedShapeIndex === i ? "opacity-0 pointer-events-none scale-50" : "opacity-100 scale-100"
+                    draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 scale-100"
                   )}
                   onPointerDown={(e) => handlePointerDown(i, e)}
                 >
@@ -448,11 +442,11 @@ export default function GridGlowGame() {
       {/* FLOATING DRAGGED PIECE */}
       {draggedShapeIndex !== null && availableShapes[draggedShapeIndex] && (
         <div 
-          className="fixed pointer-events-none z-[999] opacity-90 scale-110"
+          className="fixed pointer-events-none z-[999] opacity-95 scale-110"
           style={{ 
             left: `0px`, 
             top: `0px`,
-            transform: `translate3d(${dragPosition.x}px, ${dragPosition.y}px, 0) translate(-50%, -50%)`,
+            transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`,
             willChange: 'transform'
           }}
         >
@@ -505,4 +499,3 @@ export default function GridGlowGame() {
     </div>
   );
 }
-
