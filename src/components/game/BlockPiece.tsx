@@ -8,30 +8,22 @@ import { cn } from '@/lib/utils';
 interface BlockPieceProps {
   shape: Shape;
   index: number;
-  onPointerDown?: (e: React.PointerEvent) => void;
   isDragging?: boolean;
 }
 
-export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onPointerDown, index, isDragging }) => {
+export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
   const size = 30; 
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (onPointerDown) {
-      onPointerDown(e);
-    }
-  };
 
   return (
     <div
-      onPointerDown={handlePointerDown}
       className={cn(
-        "relative transition-all duration-300 cursor-grab active:cursor-grabbing hover:scale-105",
-        isDragging && "opacity-20 scale-90"
+        "relative transition-transform duration-200 cursor-grab active:cursor-grabbing",
+        !isDragging && "hover:scale-105"
       )}
       style={{
         width: `${shape.width * size}px`,
         height: `${shape.height * size}px`,
-        touchAction: 'none' // Critical for mobile touch interaction
+        touchAction: 'none'
       }}
     >
       {shape.blocks.map(([r, c], i) => (
