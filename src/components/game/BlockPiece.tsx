@@ -9,20 +9,21 @@ interface BlockPieceProps {
   onDragStart?: (e: React.DragEvent) => void;
   onDragEnd?: (e: React.DragEvent) => void;
   index: number;
-  isGhost?: boolean;
+  isDragging?: boolean;
 }
 
-export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDragEnd, index, isGhost }) => {
-  // Use a fixed size for the preview area
-  const size = 28; 
+export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDragEnd, index, isDragging }) => {
+  const size = 30; 
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('piece-index', index.toString());
     e.dataTransfer.effectAllowed = 'move';
     
-    // Add a class for visual feedback if needed, but the main grid logic 
-    // in page.tsx now handles hiding the piece when draggedShapeIndex matches.
-    
+    // Create an invisible drag image to prevent native ghosting while we handle it in React
+    const img = new Image();
+    img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    e.dataTransfer.setDragImage(img, 0, 0);
+
     if (onDragStart) {
       onDragStart(e);
     }
@@ -30,12 +31,12 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDr
 
   return (
     <div
-      draggable={!isGhost}
+      draggable
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
       className={cn(
-        "relative transition-all duration-200 cursor-grab active:cursor-grabbing hover:scale-110",
-        isGhost && "opacity-40 pointer-events-none scale-95"
+        "relative transition-all duration-300 cursor-grab active:cursor-grabbing hover:scale-110",
+        isDragging && "opacity-20 scale-90"
       )}
       style={{
         width: `${shape.width * size}px`,
@@ -45,13 +46,13 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDr
       {shape.blocks.map(([r, c], i) => (
         <div
           key={i}
-          className="absolute block-unit"
+          className={cn("absolute block-unit", shape.color || "primary")}
           style={{
             top: `${r * size}px`,
             left: `${c * size}px`,
-            width: `${size - 3}px`,
-            height: `${size - 3}px`,
-            margin: "1.5px",
+            width: `${size - 4}px`,
+            height: `${size - 4}px`,
+            margin: "2px",
           }}
         />
       ))}
