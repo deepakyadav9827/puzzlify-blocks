@@ -1,3 +1,4 @@
+'use client';
 
 import React from 'react';
 import { Shape } from '@/lib/game-logic';
@@ -5,24 +6,24 @@ import { cn } from '@/lib/utils';
 
 interface BlockPieceProps {
   shape: Shape;
-  onDragStart?: (e: React.DragEvent, index: number) => void;
+  onDragStart?: (e: React.DragEvent) => void;
   onDragEnd?: (e: React.DragEvent) => void;
   index: number;
   isGhost?: boolean;
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDragEnd, index, isGhost }) => {
-  const size = 26; // Reduced slightly for preview slots
+  // Use a fixed size for the preview area
+  const size = 28; 
 
   const handleDragStart = (e: React.DragEvent) => {
+    // Set a custom drag image to avoid the default ghosting behavior
+    // but keep it subtle. We actually want the user to see the piece.
+    e.dataTransfer.setData('piece-index', index.toString());
+    e.dataTransfer.effectAllowed = 'move';
+    
     if (onDragStart) {
-      onDragStart(e, index);
-    }
-  };
-
-  const handleDragEnd = (e: React.DragEvent) => {
-    if (onDragEnd) {
-      onDragEnd(e);
+      onDragStart(e);
     }
   };
 
@@ -30,10 +31,10 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDr
     <div
       draggable={!isGhost}
       onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
+      onDragEnd={onDragEnd}
       className={cn(
-        "relative transition-transform cursor-grab active:cursor-grabbing hover:scale-105",
-        isGhost && "opacity-50 grayscale pointer-events-none"
+        "relative transition-all duration-200 cursor-grab active:cursor-grabbing hover:scale-110",
+        isGhost && "opacity-40 pointer-events-none scale-95"
       )}
       style={{
         width: `${shape.width * size}px`,
@@ -47,9 +48,9 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDr
           style={{
             top: `${r * size}px`,
             left: `${c * size}px`,
-            width: `${size - 2}px`,
-            height: `${size - 2}px`,
-            margin: "1px",
+            width: `${size - 3}px`,
+            height: `${size - 3}px`,
+            margin: "1.5px",
           }}
         />
       ))}
