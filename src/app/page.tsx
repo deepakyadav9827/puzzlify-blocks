@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   Grid, 
   Shape, 
@@ -16,18 +16,15 @@ import { BlockPiece } from '@/components/game/BlockPiece';
 import { generateDailyChallengeLevel } from '@/ai/flows/generate-daily-challenge-level';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { 
   Trophy, 
   RefreshCw, 
-  Zap, 
   Star, 
   Loader2, 
   Sparkles, 
   BrainCircuit,
   Target,
-  BarChart3,
-  ChevronRight
+  BarChart3
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -53,7 +50,6 @@ export default function GridGlowGame() {
     gamesPlayed: 0
   });
 
-  // Handle Hydration and Initial State
   useEffect(() => {
     setHasHydrated(true);
     const saved = localStorage.getItem('gridglow-highscore');
@@ -65,7 +61,6 @@ export default function GridGlowGame() {
     setAvailableShapes(getRandomShapes());
   }, []);
 
-  // Sync High Score
   useEffect(() => {
     if (score > highScore) {
       setHighScore(score);
@@ -73,7 +68,6 @@ export default function GridGlowGame() {
     }
   }, [score, highScore]);
 
-  // XP & Level Logic
   const addXp = useCallback((amount: number) => {
     setXp(prevXp => {
       const nextXp = prevXp + amount;
@@ -185,7 +179,6 @@ export default function GridGlowGame() {
     setDailyChallenge(null);
   };
 
-  // Prevent rendering before hydration to avoid mismatches
   if (!hasHydrated) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
@@ -197,7 +190,6 @@ export default function GridGlowGame() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-background text-foreground font-body overflow-hidden">
       
-      {/* Header & Level Info */}
       <div className="w-full max-w-[420px] mb-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
@@ -229,7 +221,6 @@ export default function GridGlowGame() {
         </div>
       </div>
 
-      {/* AI Challenge Status */}
       {dailyChallenge && (
         <Card className="w-full max-w-[420px] mb-4 p-3 daily-challenge-bg border-secondary/30 relative overflow-hidden group">
           <div className="absolute top-0 right-0 p-1 opacity-20">
@@ -249,7 +240,6 @@ export default function GridGlowGame() {
         </Card>
       )}
 
-      {/* The Game Grid */}
       <div className="relative group">
         <div 
           className="grid grid-cols-8 grid-rows-8 gap-1 p-2 bg-card rounded-2xl border border-primary/20 shadow-2xl relative overflow-hidden glow-ring"
@@ -258,7 +248,6 @@ export default function GridGlowGame() {
           {grid.map((row, r) => row.map((cell, c) => {
             const isClearing = clearingLines.rows.includes(r) || clearingLines.cols.includes(c);
             
-            // Placement Ghost Logic
             const isGhost = draggedShapeIndex !== null && hoverCell && 
                             canPlaceShape(grid, availableShapes[draggedShapeIndex]!, hoverCell.r, hoverCell.c) &&
                             availableShapes[draggedShapeIndex]!.blocks.some(([dr, dc]) => hoverCell.r + dr === r && hoverCell.c + dc === c);
@@ -272,11 +261,9 @@ export default function GridGlowGame() {
                 )}
                 onDragOver={(e) => {
                   e.preventDefault();
-                  setHoverCell({ r, c });
-                }}
-                onDragEnter={(e) => {
-                  e.preventDefault();
-                  setHoverCell({ r, c });
+                  if (hoverCell?.r !== r || hoverCell?.c !== c) {
+                    setHoverCell({ r, c });
+                  }
                 }}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -287,14 +274,13 @@ export default function GridGlowGame() {
                   <div className="absolute inset-0 block-unit m-0.5 animate-in fade-in zoom-in duration-300" />
                 )}
                 {isGhost && cell === null && (
-                   <div className="absolute inset-0 block-unit m-0.5 opacity-30 scale-90 border-2 border-white/20 animate-pulse" />
+                   <div className="absolute inset-0 block-ghost m-0.5 animate-pulse" />
                 )}
               </div>
             );
           }))}
         </div>
 
-        {/* Combo Feedback */}
         {combo > 1 && (
           <div className="absolute -right-16 top-1/2 -translate-y-1/2 flex flex-col items-center animate-combo">
             <div className="bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-base font-black shadow-xl border-2 border-white/30">
@@ -305,7 +291,6 @@ export default function GridGlowGame() {
         )}
       </div>
 
-      {/* Piece Slots */}
       <div className="w-full max-w-[420px] mt-8 space-y-6">
         <div className="flex justify-around items-center h-[130px] bg-muted/20 rounded-3xl border border-white/5 p-4 backdrop-blur-md">
           {availableShapes.map((shape, i) => (
@@ -329,7 +314,6 @@ export default function GridGlowGame() {
           ))}
         </div>
 
-        {/* Action Buttons */}
         <div className="flex gap-3">
           <Button 
             variant="outline" 
@@ -340,7 +324,7 @@ export default function GridGlowGame() {
             Recalibrate
           </Button>
           <Button 
-            className="flex-[1.5] h-14 bg-primary hover:bg-primary/90 text-primary-foreground rounded-2xl shadow-[0_8px_30px_rgb(154,82,242,0.3)] transition-all active:scale-95 group text-xs font-bold uppercase tracking-widest"
+            className="flex-[1.5] h-14 bg-primary hover:bg-primary/90 text-primary-foreground rounded-2xl shadow-[0_8px_30px_rgba(154,82,242,0.3)] transition-all active:scale-95 group text-xs font-bold uppercase tracking-widest"
             onClick={startDailyChallenge}
             disabled={isLoadingChallenge}
           >
@@ -354,7 +338,6 @@ export default function GridGlowGame() {
         </div>
       </div>
 
-      {/* Game Over Screen */}
       {isGameOver && (
         <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-2xl flex items-center justify-center p-6 animate-in fade-in duration-500">
           <Card className="max-w-[380px] w-full p-8 border-primary/30 bg-card/50 shadow-2xl text-center space-y-8 relative overflow-hidden">
@@ -365,7 +348,7 @@ export default function GridGlowGame() {
               </div>
             </div>
             <div className="space-y-2">
-              <h2 className="font-headline text-3xl font-black italic tracking-tighter">SIMULATION ENDED</h2>
+              <h2 className="font-headline text-3xl font-black italic tracking-tighter text-foreground">SIMULATION ENDED</h2>
               <p className="text-xs text-muted-foreground font-bold uppercase tracking-[0.3em]">Status: Out of Valid Moves</p>
             </div>
             
@@ -376,7 +359,7 @@ export default function GridGlowGame() {
               </div>
               <div className="bg-muted/30 p-4 rounded-2xl border border-white/5">
                 <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Max Level</p>
-                <p className="font-headline text-2xl font-bold">{level}</p>
+                <p className="font-headline text-2xl font-bold text-foreground">{level}</p>
               </div>
             </div>
 

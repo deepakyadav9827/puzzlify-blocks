@@ -8,20 +8,41 @@ export interface Shape {
 }
 
 export const SHAPES: Shape[] = [
+  // Basic lines
   { id: '1x1', blocks: [[0, 0]], width: 1, height: 1 },
   { id: '1x2', blocks: [[0, 0], [1, 0]], width: 1, height: 2 },
   { id: '2x1', blocks: [[0, 0], [0, 1]], width: 2, height: 1 },
   { id: '1x3', blocks: [[0, 0], [1, 0], [2, 0]], width: 1, height: 3 },
   { id: '3x1', blocks: [[0, 0], [0, 1], [0, 2]], width: 3, height: 1 },
+  { id: '1x4', blocks: [[0, 0], [1, 0], [2, 0], [3, 0]], width: 1, height: 4 },
+  { id: '4x1', blocks: [[0, 0], [0, 1], [0, 2], [0, 3]], width: 4, height: 1 },
+  { id: '1x5', blocks: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], width: 1, height: 5 },
+  { id: '5x1', blocks: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], width: 5, height: 1 },
+
+  // Squares
   { id: '2x2', blocks: [[0, 0], [0, 1], [1, 0], [1, 1]], width: 2, height: 2 },
-  { id: 'L-small', blocks: [[0, 0], [1, 0], [1, 1]], width: 2, height: 2 },
-  { id: 'L-small-inv', blocks: [[0, 1], [1, 1], [1, 0]], width: 2, height: 2 },
-  { id: 'L-large', blocks: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], width: 3, height: 3 },
-  { id: 'L-large-inv', blocks: [[0, 2], [1, 2], [2, 2], [2, 1], [2, 0]], width: 3, height: 3 },
   { id: '3x3', blocks: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]], width: 3, height: 3 },
-  { id: 'Z', blocks: [[0,0],[0,1],[1,1],[1,2]], width: 3, height: 2 },
-  { id: 'S', blocks: [[0,1],[0,2],[1,0],[1,1]], width: 3, height: 2 },
-  { id: 'T', blocks: [[0,1],[1,0],[1,1],[1,2]], width: 3, height: 2 },
+
+  // L Shapes
+  { id: 'L-2x2-1', blocks: [[0, 0], [1, 0], [1, 1]], width: 2, height: 2 },
+  { id: 'L-2x2-2', blocks: [[0, 1], [1, 1], [1, 0]], width: 2, height: 2 },
+  { id: 'L-2x2-3', blocks: [[0, 0], [0, 1], [1, 1]], width: 2, height: 2 },
+  { id: 'L-2x2-4', blocks: [[0, 0], [0, 1], [1, 0]], width: 2, height: 2 },
+  
+  { id: 'L-3x3-1', blocks: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], width: 3, height: 3 },
+  { id: 'L-3x3-2', blocks: [[0, 2], [1, 2], [2, 2], [2, 1], [2, 0]], width: 3, height: 3 },
+  { id: 'L-3x3-3', blocks: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]], width: 3, height: 3 },
+  { id: 'L-3x3-4', blocks: [[0, 0], [0, 1], [0, 2], [1, 0], [2, 0]], width: 3, height: 3 },
+
+  // T, Z, S
+  { id: 'T-small', blocks: [[0, 1], [1, 0], [1, 1], [1, 2]], width: 3, height: 2 },
+  { id: 'T-vert', blocks: [[0, 0], [1, 0], [2, 0], [1, 1]], width: 2, height: 3 },
+  { id: 'Z', blocks: [[0, 0], [0, 1], [1, 1], [1, 2]], width: 3, height: 2 },
+  { id: 'S', blocks: [[0, 1], [0, 2], [1, 0], [1, 1]], width: 3, height: 2 },
+  
+  // Special
+  { id: 'plus', blocks: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]], width: 3, height: 3 },
+  { id: 'corner-small', blocks: [[0, 0], [0, 1], [1, 0]], width: 2, height: 2 },
 ];
 
 export function createEmptyGrid(size = 8): Grid {
@@ -75,14 +96,12 @@ export function findCompletedLines(grid: Grid): { rows: number[], cols: number[]
   const rows: number[] = [];
   const cols: number[] = [];
 
-  // Check rows
   for (let r = 0; r < grid.length; r++) {
     if (grid[r].every(cell => cell !== null)) {
       rows.push(r);
     }
   }
 
-  // Check columns
   for (let c = 0; c < grid[0].length; c++) {
     let complete = true;
     for (let r = 0; r < grid.length; r++) {
