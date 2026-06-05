@@ -27,11 +27,13 @@ import {
   Zap,
   Volume2,
   VolumeX,
-  History
+  History,
+  Blocks,
+  LayoutGrid
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export default function GridGlowGame() {
+export default function PuzzlifyBlocks() {
   const [grid, setGrid] = useState<Grid>(createEmptyGrid());
   const [availableShapes, setAvailableShapes] = useState<(Shape | null)[]>([null, null, null]);
   const [score, setScore] = useState(0);
@@ -70,23 +72,23 @@ export default function GridGlowGame() {
 
   useEffect(() => {
     setHasHydrated(true);
-    const saved = localStorage.getItem('gridglow-highscore');
+    const saved = localStorage.getItem('puzzlify-highscore');
     if (saved) setHighScore(parseInt(saved));
     
-    const savedStats = localStorage.getItem('gridglow-stats');
+    const savedStats = localStorage.getItem('puzzlify-stats');
     if (savedStats) statsRef.current = JSON.parse(savedStats);
 
     setAvailableShapes(getRandomShapes());
   }, []);
 
   const saveStats = useCallback(() => {
-    localStorage.setItem('gridglow-stats', JSON.stringify(statsRef.current));
+    localStorage.setItem('puzzlify-stats', JSON.stringify(statsRef.current));
   }, []);
 
   useEffect(() => {
     if (score > highScore) {
       setHighScore(score);
-      localStorage.setItem('gridglow-highscore', score.toString());
+      localStorage.setItem('puzzlify-highscore', score.toString());
     }
   }, [score, highScore]);
 
@@ -121,7 +123,6 @@ export default function GridGlowGame() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index]) {
       const rect = e.currentTarget.getBoundingClientRect();
-      // Calculate offset so the piece doesn't "jump" to center of mouse
       setDragOffset({
         x: e.clientX - rect.left,
         y: e.clientY - rect.top
@@ -138,17 +139,14 @@ export default function GridGlowGame() {
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
     
-    // Smooth tracking
     setDragPosition({ x: e.clientX, y: e.clientY });
 
     const rect = gridRectRef.current;
     if (rect) {
-      const cellSize = (rect.width - 24) / 8; // Grid padding is p-3 (12px * 2)
-      const relativeX = e.clientX - rect.left - 12; // Adjusted for padding
+      const cellSize = (rect.width - 24) / 8;
+      const relativeX = e.clientX - rect.left - 12;
       const relativeY = e.clientY - rect.top - 12;
 
-      // Calculate row/col based on the visual top-left of the dragged piece
-      // Block size in tray is fixed 30px, so we adjust based on grab offset
       const r = Math.round((relativeY - dragOffset.y) / cellSize);
       const c = Math.round((relativeX - dragOffset.x) / cellSize);
 
@@ -289,35 +287,44 @@ export default function GridGlowGame() {
       isShaking && "shake"
     )}>
       
-      {/* HEADER */}
+      {/* HEADER WITH LOGO */}
       <div className="w-full max-w-[420px] mb-4 glass-panel p-4 rounded-3xl mt-4">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex flex-col">
-            <h1 className="font-headline text-3xl font-black tracking-tighter text-primary neon-glow italic">
-              GRID<span className="text-secondary">GLOW</span>
-            </h1>
-            <div className="flex items-center gap-2 mt-1">
-               <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">RANK {level}</span>
-               <div className="w-24 h-2 bg-white/5 rounded-full overflow-hidden">
-                 <div 
-                   className="h-full bg-gradient-to-r from-primary to-secondary transition-all duration-700" 
-                   style={{ width: `${(xp / (level * 1000)) * 100}%` }}
-                 />
-               </div>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="absolute inset-0 bg-primary blur-md opacity-20" />
+              <div className="relative bg-gradient-to-br from-primary to-secondary p-2 rounded-xl shadow-lg">
+                <Blocks className="w-7 h-7 text-white" />
+              </div>
+            </div>
+            <div className="flex flex-col">
+              <h1 className="font-headline text-2xl font-extrabold tracking-tight text-white flex items-center gap-1">
+                <span className="text-primary italic">PUZZLIFY</span>
+                <span className="font-light opacity-90">BLOCKS</span>
+              </h1>
+              <div className="flex items-center gap-2 mt-0.5">
+                 <span className="text-[9px] bg-primary/15 text-primary-foreground px-1.5 py-0.5 rounded font-bold uppercase tracking-widest border border-primary/20">RANK {level}</span>
+                 <div className="w-20 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                   <div 
+                     className="h-full bg-gradient-to-r from-primary to-secondary transition-all duration-700" 
+                     style={{ width: `${(xp / (level * 1000)) * 100}%` }}
+                   />
+                 </div>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-3">
              <Button 
-               variant="ghost" size="icon" className="rounded-full hover:bg-white/10"
+               variant="ghost" size="icon" className="rounded-full hover:bg-white/10 w-8 h-8"
                onClick={() => setIsSoundEnabled(!isSoundEnabled)}
              >
-               {isSoundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 opacity-50" />}
+               {isSoundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-50" />}
              </Button>
-             <div className="text-right min-w-[80px]">
-                <p className="text-[10px] text-muted-foreground uppercase font-black flex items-center justify-end gap-1">
-                  <Star className="w-3 h-3 text-yellow-400" /> Score
+             <div className="text-right min-w-[70px]">
+                <p className="text-[9px] text-muted-foreground uppercase font-black flex items-center justify-end gap-1">
+                   Score
                 </p>
-                <p className="font-headline text-2xl font-black text-white">{score.toLocaleString()}</p>
+                <p className="font-headline text-xl font-black text-white">{score.toLocaleString()}</p>
              </div>
           </div>
         </div>
@@ -466,7 +473,7 @@ export default function GridGlowGame() {
             </div>
             
             <div className="space-y-3">
-              <h2 className="font-headline text-4xl font-black italic tracking-tighter text-white">GRID EXHAUSTED</h2>
+              <h2 className="font-headline text-4xl font-black italic tracking-tighter text-white uppercase">Game Over</h2>
               <p className="text-[11px] text-muted-foreground font-black uppercase tracking-[0.4em]">Simulation Status: Terminated</p>
             </div>
             
@@ -494,7 +501,7 @@ export default function GridGlowGame() {
            <span className="text-[9px] font-black uppercase tracking-widest">Core Statistics</span>
         </div>
         <div className="w-1 h-1 bg-white rounded-full" />
-        <p className="text-[9px] uppercase tracking-[0.3em] font-black italic">GridGlow Platinum v4.0.2</p>
+        <p className="text-[9px] uppercase tracking-[0.3em] font-black italic">Puzzlify Blocks v5.0.0</p>
       </footer>
     </div>
   );

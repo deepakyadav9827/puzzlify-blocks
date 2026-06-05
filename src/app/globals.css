@@ -4,26 +4,26 @@
 
 @layer base {
   :root {
-    --background: 276 14% 4%;
+    --background: 220 20% 4%;
     --foreground: 0 0% 98%;
-    --card: 276 14% 6%;
+    --card: 220 20% 6%;
     --card-foreground: 0 0% 98%;
-    --popover: 276 14% 4%;
+    --popover: 220 20% 4%;
     --popover-foreground: 0 0% 98%;
-    --primary: 269 88% 64%;
+    --primary: 217 91% 60%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 199 89% 48%;
+    --secondary: 183 100% 45%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 276 14% 10%;
-    --muted-foreground: 276 5% 60%;
+    --muted: 220 20% 10%;
+    --muted-foreground: 220 5% 60%;
     --accent: 330 81% 60%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 276 14% 12%;
-    --input: 276 14% 12%;
-    --ring: 269 88% 64%;
-    --radius: 1rem;
+    --border: 220 20% 12%;
+    --input: 220 20% 12%;
+    --ring: 217 91% 60%;
+    --radius: 1.25rem;
   }
 }
 
@@ -46,12 +46,12 @@
 .block-unit {
   @apply rounded-md;
   background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));
-  box-shadow: 0 4px 12px rgba(154, 82, 242, 0.4), inset 0 0 8px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4), inset 0 0 8px rgba(255, 255, 255, 0.4);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .block-unit.primary {
-  background: linear-gradient(135deg, hsl(var(--primary)), #a855f7);
+  background: linear-gradient(135deg, hsl(var(--primary)), #2563eb);
 }
 .block-unit.secondary {
   background: linear-gradient(135deg, hsl(var(--secondary)), #06b6d4);
@@ -101,8 +101,8 @@
 
 .glass-panel {
   background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 @keyframes line-burst {
@@ -113,8 +113,4 @@
 
 .animate-line-burst {
   animation: line-burst 0.5s ease-out forwards;
-}
-
-.daily-challenge-bg {
-  background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.2), transparent 70%);
 }
