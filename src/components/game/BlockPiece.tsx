@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -6,41 +7,31 @@ import { cn } from '@/lib/utils';
 
 interface BlockPieceProps {
   shape: Shape;
-  onDragStart?: (e: React.DragEvent) => void;
-  onDragEnd?: (e: React.DragEvent) => void;
   index: number;
+  onPointerDown?: (e: React.PointerEvent) => void;
   isDragging?: boolean;
 }
 
-export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onDragStart, onDragEnd, index, isDragging }) => {
+export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, onPointerDown, index, isDragging }) => {
   const size = 30; 
 
-  const handleDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.setData('piece-index', index.toString());
-    e.dataTransfer.effectAllowed = 'move';
-    
-    // Create an invisible drag image to prevent native ghosting while we handle it in React
-    const img = new Image();
-    img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-    e.dataTransfer.setDragImage(img, 0, 0);
-
-    if (onDragStart) {
-      onDragStart(e);
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (onPointerDown) {
+      onPointerDown(e);
     }
   };
 
   return (
     <div
-      draggable
-      onDragStart={handleDragStart}
-      onDragEnd={onDragEnd}
+      onPointerDown={handlePointerDown}
       className={cn(
-        "relative transition-all duration-300 cursor-grab active:cursor-grabbing hover:scale-110",
+        "relative transition-all duration-300 cursor-grab active:cursor-grabbing hover:scale-105",
         isDragging && "opacity-20 scale-90"
       )}
       style={{
         width: `${shape.width * size}px`,
         height: `${shape.height * size}px`,
+        touchAction: 'none' // Critical for mobile touch interaction
       }}
     >
       {shape.blocks.map(([r, c], i) => (
