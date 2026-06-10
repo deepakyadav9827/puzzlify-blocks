@@ -29,7 +29,8 @@ import {
   VolumeX,
   History,
   Blocks,
-  LayoutGrid
+  Timer,
+  AlertTriangle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -46,6 +47,10 @@ export default function PuzzlifyBlocks() {
   const [isSoundEnabled, setIsSoundEnabled] = useState(true);
   const [isShaking, setIsShaking] = useState(false);
   
+  // Dynamic Shuffle Logic
+  const [shuffleTimer, setShuffleTimer] = useState<number | null>(null);
+  const SHUFFLE_INTERVAL = 20; // seconds
+
   const [powerups, setPowerups] = useState({
     hammer: 3,
     bomb: 2,
@@ -81,6 +86,33 @@ export default function PuzzlifyBlocks() {
     setAvailableShapes(getRandomShapes());
   }, []);
 
+  // Monitor score for Auto-Shuffle activation
+  useEffect(() => {
+    if (score >= 1000 && shuffleTimer === null) {
+      setShuffleTimer(SHUFFLE_INTERVAL);
+    }
+  }, [score, shuffleTimer]);
+
+  // Handle Auto-Shuffle Countdown
+  useEffect(() => {
+    if (shuffleTimer === null || isGameOver) return;
+
+    const timerId = setInterval(() => {
+      setShuffleTimer(prev => {
+        if (prev !== null && prev <= 1) {
+          // Trigger Auto-Shuffle
+          const fresh = getRandomShapes();
+          setAvailableShapes(fresh);
+          // Briefly vibrate or shake for feedback if needed
+          return SHUFFLE_INTERVAL;
+        }
+        return prev !== null ? prev - 1 : null;
+      });
+    }, 1000);
+
+    return () => clearInterval(timerId);
+  }, [shuffleTimer, isGameOver]);
+
   const saveStats = useCallback(() => {
     localStorage.setItem('puzzlify-stats', JSON.stringify(statsRef.current));
   }, []);
@@ -109,6 +141,7 @@ export default function PuzzlifyBlocks() {
     if (activeShapes.length === 0) {
       const fresh = getRandomShapes();
       setAvailableShapes(fresh);
+      if (shuffleTimer !== null) setShuffleTimer(SHUFFLE_INTERVAL); // Reset timer on manual clear
       if (!checkValidMoves(currentGrid, fresh)) {
         setIsGameOver(true);
       }
@@ -118,7 +151,7 @@ export default function PuzzlifyBlocks() {
         setIsGameOver(true);
       }
     }
-  }, []);
+  }, [shuffleTimer]);
 
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index]) {
@@ -258,6 +291,7 @@ export default function PuzzlifyBlocks() {
     if (powerups.shuffle <= 0) return;
     setAvailableShapes(getRandomShapes());
     setPowerups(prev => ({ ...prev, shuffle: prev.shuffle - 1 }));
+    if (shuffleTimer !== null) setShuffleTimer(SHUFFLE_INTERVAL);
   };
 
   const resetGame = () => {
@@ -271,6 +305,7 @@ export default function PuzzlifyBlocks() {
     setCombo(0);
     setStreak(0);
     setIsGameOver(false);
+    setShuffleTimer(null);
   };
 
   if (!hasHydrated) {
@@ -329,6 +364,27 @@ export default function PuzzlifyBlocks() {
           </div>
         </div>
       </div>
+
+      {/* AUTO-SHUFFLE STATUS */}
+      {shuffleTimer !== null && (
+        <div className="w-full max-w-[420px] mb-4 flex items-center justify-between px-6 py-2 glass-panel rounded-2xl border border-primary/20 animate-in slide-in-from-top duration-500">
+           <div className="flex items-center gap-2">
+             <Timer className={cn("w-4 h-4", shuffleTimer <= 5 ? "text-destructive animate-pulse" : "text-primary")} />
+             <span className="text-[10px] font-black uppercase tracking-widest">Dynamic Shuffle</span>
+           </div>
+           <div className="flex items-center gap-3">
+             <div className="w-32 h-2 bg-white/5 rounded-full overflow-hidden border border-white/5">
+                <div 
+                  className={cn("h-full transition-all duration-1000", shuffleTimer <= 5 ? "bg-destructive" : "bg-primary")} 
+                  style={{ width: `${(shuffleTimer / SHUFFLE_INTERVAL) * 100}%` }}
+                />
+             </div>
+             <span className={cn("font-headline font-black text-lg w-6", shuffleTimer <= 5 && "text-destructive animate-bounce")}>
+               {shuffleTimer}
+             </span>
+           </div>
+        </div>
+      )}
 
       {/* THE GRID */}
       <div className="relative">
