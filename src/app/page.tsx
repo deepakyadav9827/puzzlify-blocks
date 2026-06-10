@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -48,8 +49,8 @@ export default function PuzzlifyBlocks() {
   const [isShaking, setIsShaking] = useState(false);
   
   // Dynamic Shuffle Logic
-  const [shuffleTimer, setShuffleTimer] = useState<number | null>(null);
   const SHUFFLE_INTERVAL = 20; // seconds
+  const [shuffleTimer, setShuffleTimer] = useState<number | null>(null);
 
   const [powerups, setPowerups] = useState({
     hammer: 3,
@@ -97,21 +98,27 @@ export default function PuzzlifyBlocks() {
   useEffect(() => {
     if (shuffleTimer === null || isGameOver) return;
 
-    const timerId = setInterval(() => {
+    const intervalId = setInterval(() => {
       setShuffleTimer(prev => {
         if (prev !== null && prev <= 1) {
-          // Trigger Auto-Shuffle
-          const fresh = getRandomShapes();
-          setAvailableShapes(fresh);
-          // Briefly vibrate or shake for feedback if needed
-          return SHUFFLE_INTERVAL;
+          return 0; // Trigger shuffle on next tick or handle here
         }
         return prev !== null ? prev - 1 : null;
       });
     }, 1000);
 
-    return () => clearInterval(timerId);
+    return () => clearInterval(intervalId);
   }, [shuffleTimer, isGameOver]);
+
+  // Effect to perform the shuffle when timer hits 0
+  useEffect(() => {
+    if (shuffleTimer === 0) {
+      const fresh = getRandomShapes();
+      setAvailableShapes(fresh);
+      setShuffleTimer(SHUFFLE_INTERVAL);
+      // Optional: Add visual feedback for auto-shuffle
+    }
+  }, [shuffleTimer]);
 
   const saveStats = useCallback(() => {
     localStorage.setItem('puzzlify-stats', JSON.stringify(statsRef.current));
@@ -141,7 +148,8 @@ export default function PuzzlifyBlocks() {
     if (activeShapes.length === 0) {
       const fresh = getRandomShapes();
       setAvailableShapes(fresh);
-      if (shuffleTimer !== null) setShuffleTimer(SHUFFLE_INTERVAL); // Reset timer on manual clear
+      // Reset timer on manual tray clear to give player fresh time
+      if (shuffleTimer !== null) setShuffleTimer(SHUFFLE_INTERVAL);
       if (!checkValidMoves(currentGrid, fresh)) {
         setIsGameOver(true);
       }
@@ -176,14 +184,15 @@ export default function PuzzlifyBlocks() {
 
     const rect = gridRectRef.current;
     if (rect) {
-      const cellSize = (rect.width - 24) / 8;
-      const relativeX = e.clientX - rect.left - 12;
+      const cellSize = (rect.width - 24) / 8; // Adjust based on grid padding/gap
+      const relativeX = e.clientX - rect.left - 12; // 12 is grid padding
       const relativeY = e.clientY - rect.top - 12;
 
+      // Calculate which cell is under the "origin" of the piece being dragged
       const r = Math.round((relativeY - dragOffset.y) / cellSize);
       const c = Math.round((relativeX - dragOffset.x) / cellSize);
 
-      if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+      if (r >= -2 && r < 10 && c >= -2 && c < 10) {
         if (hoverCell?.r !== r || hoverCell?.c !== c) {
           setHoverCell({ r, c });
         }
