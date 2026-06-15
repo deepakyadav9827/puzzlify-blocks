@@ -60,7 +60,6 @@ export default function PuzzlifyBlocks() {
   const [xp, setXp] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
   const [isLevelComplete, setIsLevelComplete] = useState(false);
-  const [isSoundEnabled, setIsSoundEnabled] = useState(true);
   const [isShaking, setIsShaking] = useState(false);
   
   const SHUFFLE_INTERVAL = 20;
@@ -82,13 +81,6 @@ export default function PuzzlifyBlocks() {
 
   const gridRef = useRef<HTMLDivElement>(null);
   const gridRectRef = useRef<DOMRect | null>(null);
-  const statsRef = useRef({
-    totalScore: 0,
-    gamesPlayed: 0,
-    blocksPlaced: 0,
-    linesCleared: 0,
-    maxCombo: 0
-  });
 
   useEffect(() => {
     setHasHydrated(true);
@@ -97,9 +89,6 @@ export default function PuzzlifyBlocks() {
     
     const savedUnlocked = localStorage.getItem('puzzlify-unlocked');
     if (savedUnlocked) setUnlockedLevel(parseInt(savedUnlocked));
-
-    const savedStats = localStorage.getItem('puzzlify-stats');
-    if (savedStats) statsRef.current = JSON.parse(savedStats);
   }, []);
 
   useEffect(() => {
@@ -347,8 +336,6 @@ export default function PuzzlifyBlocks() {
 
   if (!hasHydrated) return <div className="flex items-center justify-center min-h-screen bg-background"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>;
 
-  // --- VIEWS ---
-
   if (view === 'menu') {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-12">
@@ -361,7 +348,7 @@ export default function PuzzlifyBlocks() {
           <h1 className="font-headline text-5xl font-black tracking-tighter text-white">
             PUZZLIFY <span className="text-primary italic">BLOCKS</span>
           </h1>
-          <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Select Simulation Protocol</p>
+          <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Select Protocol</p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 w-full max-w-[400px]">
@@ -374,7 +361,7 @@ export default function PuzzlifyBlocks() {
             </div>
             <div className="text-left">
               <h3 className="text-xl font-bold text-white">Unlimited</h3>
-              <p className="text-xs text-muted-foreground">Endless high-score chase</p>
+              <p className="text-xs text-muted-foreground">High-score simulation</p>
             </div>
           </Button>
 
@@ -386,15 +373,15 @@ export default function PuzzlifyBlocks() {
               <LayoutGrid className="w-8 h-8 text-secondary" />
             </div>
             <div className="text-left">
-              <h3 className="text-xl font-bold text-white">Levels</h3>
-              <p className="text-xs text-muted-foreground">Target-based missions</p>
+              <h3 className="text-xl font-bold text-white">Adventure</h3>
+              <p className="text-xs text-muted-foreground">Level-based objectives</p>
             </div>
           </Button>
         </div>
 
         <div className="flex items-center gap-8 opacity-40">
            <div className="flex items-center gap-2"><Trophy className="w-4 h-4" /><span className="text-xs font-bold">{highScore}</span></div>
-           <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4" /><span className="text-xs font-bold">{unlockedLevel - 1} Levels</span></div>
+           <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4" /><span className="text-xs font-bold">{unlockedLevel - 1} Clear</span></div>
         </div>
       </div>
     );
@@ -410,7 +397,7 @@ export default function PuzzlifyBlocks() {
            <h2 className="text-3xl font-black italic tracking-tighter">LEVEL ADVENTURE</h2>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 w-full max-w-[500px] mx-auto overflow-y-auto pb-12">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-[600px] mx-auto overflow-y-auto pb-12">
           {LEVELS.map((lvl) => {
             const isLocked = lvl.id > unlockedLevel;
             return (
@@ -427,10 +414,10 @@ export default function PuzzlifyBlocks() {
                   <Lock className="w-8 h-8 text-muted-foreground opacity-20" />
                 ) : (
                   <>
-                    <span className="text-4xl font-black italic tracking-tighter opacity-20 absolute -right-2 -bottom-4">{lvl.id}</span>
-                    <h4 className="text-sm font-black tracking-widest uppercase opacity-40">Level</h4>
-                    <span className="text-4xl font-black italic text-primary">{lvl.id}</span>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase">{lvl.title}</p>
+                    <span className="text-4xl font-black italic tracking-tighter opacity-10 absolute -right-2 -bottom-4">{lvl.id}</span>
+                    <h4 className="text-[10px] font-black tracking-widest uppercase opacity-40">Level</h4>
+                    <span className="text-5xl font-black italic text-primary">{lvl.id}</span>
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase text-center px-2 leading-tight">{lvl.title}</p>
                   </>
                 )}
               </Button>
@@ -441,15 +428,12 @@ export default function PuzzlifyBlocks() {
     );
   }
 
-  // --- PLAYING VIEW ---
-
   return (
     <div className={cn(
       "flex flex-col items-center min-h-screen p-4 bg-background text-foreground font-body overflow-hidden select-none touch-none",
       isShaking && "shake"
     )}>
       
-      {/* HEADER */}
       <div className="w-full max-w-[420px] mb-4 glass-panel p-4 rounded-3xl mt-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -472,12 +456,13 @@ export default function PuzzlifyBlocks() {
           </div>
         </div>
 
-        {/* Level Objective Bar */}
         {gameMode === 'level' && currentLevel && (
           <div className="mt-4 p-3 bg-white/5 rounded-2xl border border-white/5 space-y-2">
             <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
-              <span>{currentLevel.objective.type === 'score' ? 'Target Score' : currentLevel.objective.type === 'lines' ? 'Target Lines' : 'Clear All Blocks'}</span>
-              <span className="text-secondary">{currentLevel.objective.type === 'score' ? score : currentLevel.objective.type === 'lines' ? linesCleared : 'In Progress'} / {currentLevel.objective.target}</span>
+              <span>{currentLevel.objective.type === 'score' ? 'Target Score' : currentLevel.objective.type === 'lines' ? 'Target Lines' : 'Clear Grid'}</span>
+              <span className="text-secondary">
+                {currentLevel.objective.type === 'score' ? score : currentLevel.objective.type === 'lines' ? linesCleared : '...'} / {currentLevel.objective.target}
+              </span>
             </div>
             <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
                <div 
@@ -495,7 +480,6 @@ export default function PuzzlifyBlocks() {
         )}
       </div>
 
-      {/* AUTO-SHUFFLE STATUS */}
       {shuffleTimer !== null && (
         <div className="w-full max-w-[420px] mb-4 flex items-center justify-between px-6 py-2 glass-panel rounded-2xl border border-primary/20">
            <div className="flex items-center gap-2">
@@ -508,7 +492,6 @@ export default function PuzzlifyBlocks() {
         </div>
       )}
 
-      {/* THE GRID */}
       <div className="relative">
         <div 
           ref={gridRef}
@@ -548,7 +531,6 @@ export default function PuzzlifyBlocks() {
         )}
       </div>
 
-      {/* TOOLS & PIECES */}
       <div className="w-full max-w-[420px] mt-6 space-y-6">
         <div className="flex justify-around items-center px-4 py-2 glass-panel rounded-2xl border border-white/5">
            <Button 
@@ -590,7 +572,6 @@ export default function PuzzlifyBlocks() {
         </div>
       </div>
 
-      {/* FLOATING DRAGGED PIECE */}
       {draggedShapeIndex !== null && availableShapes[draggedShapeIndex] && (
         <div 
           className="fixed pointer-events-none z-[999] opacity-95 scale-110"
@@ -600,18 +581,13 @@ export default function PuzzlifyBlocks() {
         </div>
       )}
 
-      {/* WIN MODAL */}
       {isLevelComplete && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in zoom-in duration-500">
            <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[3rem]">
               <div className="flex justify-center"><CheckCircle2 className="w-20 h-20 text-secondary animate-bounce" /></div>
               <div className="space-y-2">
-                <h2 className="text-4xl font-black italic tracking-tighter text-white">LEVEL COMPLETE</h2>
-                <p className="text-xs text-muted-foreground font-bold tracking-widest uppercase">Objective Secured</p>
-              </div>
-              <div className="bg-white/5 p-6 rounded-3xl border border-white/5">
-                 <p className="text-[10px] text-muted-foreground uppercase font-black mb-1">XP Earned</p>
-                 <p className="text-2xl font-black text-secondary">+{score * 2}</p>
+                <h2 className="text-4xl font-black italic tracking-tighter text-white">MISSION COMPLETE</h2>
+                <p className="text-xs text-muted-foreground font-bold tracking-widest uppercase">Protocol Fulfilled</p>
               </div>
               <Button 
                 className="w-full h-16 bg-secondary text-secondary-foreground text-xl font-black italic rounded-3xl shadow-2xl" 
@@ -623,7 +599,6 @@ export default function PuzzlifyBlocks() {
         </div>
       )}
 
-      {/* GAME OVER MODAL */}
       {isGameOver && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in fade-in duration-700">
           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-10 rounded-[3rem]">
@@ -643,4 +618,3 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
-

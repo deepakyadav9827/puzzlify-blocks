@@ -1,9 +1,24 @@
-import type {Metadata} from 'next';
+
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Puzzlify Blocks | Premium Puzzle Experience',
-  description: 'Master the art of blocks with Puzzlify Blocks. A premium, high-energy puzzle experience with AI-powered challenges and professional polish.',
+  description: 'Master the art of blocks with Puzzlify Blocks. A premium, high-energy puzzle experience with dynamic challenges and professional polish.',
+  manifest: '/manifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Puzzlify Blocks',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#05070a',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({
