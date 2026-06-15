@@ -13,6 +13,7 @@ import {
   clearLines, 
   checkValidMoves 
 } from '@/lib/game-logic';
+import { LEVELS, Level } from '@/lib/levels';
 import { BlockPiece } from '@/components/game/BlockPiece';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -31,25 +32,38 @@ import {
   History,
   Blocks,
   Timer,
-  AlertTriangle
+  LayoutGrid,
+  Gamepad2,
+  Lock,
+  ChevronLeft,
+  CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+type GameMode = 'unlimited' | 'level';
+type View = 'menu' | 'playing' | 'level-select';
+
 export default function PuzzlifyBlocks() {
+  const [view, setView] = useState<View>('menu');
+  const [gameMode, setGameMode] = useState<GameMode>('unlimited');
+  const [currentLevel, setCurrentLevel] = useState<Level | null>(null);
+  const [unlockedLevel, setUnlockedLevel] = useState(1);
+
   const [grid, setGrid] = useState<Grid>(createEmptyGrid());
   const [availableShapes, setAvailableShapes] = useState<(Shape | null)[]>([null, null, null]);
   const [score, setScore] = useState(0);
+  const [linesCleared, setLinesCleared] = useState(0);
   const [highScore, setHighScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [streak, setStreak] = useState(0);
   const [level, setLevel] = useState(1);
   const [xp, setXp] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
+  const [isLevelComplete, setIsLevelComplete] = useState(false);
   const [isSoundEnabled, setIsSoundEnabled] = useState(true);
   const [isShaking, setIsShaking] = useState(false);
   
-  // Dynamic Shuffle Logic
-  const SHUFFLE_INTERVAL = 20; // seconds
+  const SHUFFLE_INTERVAL = 20;
   const [shuffleTimer, setShuffleTimer] = useState<number | null>(null);
 
   const [powerups, setPowerups] = useState({
@@ -78,51 +92,41 @@ export default function PuzzlifyBlocks() {
 
   useEffect(() => {
     setHasHydrated(true);
-    const saved = localStorage.getItem('puzzlify-highscore');
-    if (saved) setHighScore(parseInt(saved));
+    const savedHighScore = localStorage.getItem('puzzlify-highscore');
+    if (savedHighScore) setHighScore(parseInt(savedHighScore));
     
+    const savedUnlocked = localStorage.getItem('puzzlify-unlocked');
+    if (savedUnlocked) setUnlockedLevel(parseInt(savedUnlocked));
+
     const savedStats = localStorage.getItem('puzzlify-stats');
     if (savedStats) statsRef.current = JSON.parse(savedStats);
-
-    setAvailableShapes(getRandomShapes());
   }, []);
 
-  // Monitor score for Auto-Shuffle activation
   useEffect(() => {
-    if (score >= 1000 && shuffleTimer === null) {
+    if (score >= 1000 && shuffleTimer === null && gameMode === 'unlimited') {
       setShuffleTimer(SHUFFLE_INTERVAL);
     }
-  }, [score, shuffleTimer]);
+  }, [score, shuffleTimer, gameMode]);
 
-  // Handle Auto-Shuffle Countdown
   useEffect(() => {
-    if (shuffleTimer === null || isGameOver) return;
+    if (shuffleTimer === null || isGameOver || isLevelComplete) return;
 
     const intervalId = setInterval(() => {
       setShuffleTimer(prev => {
-        if (prev !== null && prev <= 1) {
-          return 0; // Trigger shuffle on next tick or handle here
-        }
+        if (prev !== null && prev <= 1) return 0;
         return prev !== null ? prev - 1 : null;
       });
     }, 1000);
 
     return () => clearInterval(intervalId);
-  }, [shuffleTimer, isGameOver]);
+  }, [shuffleTimer, isGameOver, isLevelComplete]);
 
-  // Effect to perform the shuffle when timer hits 0
   useEffect(() => {
     if (shuffleTimer === 0) {
-      const fresh = getRandomShapes();
-      setAvailableShapes(fresh);
+      setAvailableShapes(getRandomShapes());
       setShuffleTimer(SHUFFLE_INTERVAL);
-      // Optional: Add visual feedback for auto-shuffle
     }
   }, [shuffleTimer]);
-
-  const saveStats = useCallback(() => {
-    localStorage.setItem('puzzlify-stats', JSON.stringify(statsRef.current));
-  }, []);
 
   useEffect(() => {
     if (score > highScore) {
@@ -130,6 +134,55 @@ export default function PuzzlifyBlocks() {
       localStorage.setItem('puzzlify-highscore', score.toString());
     }
   }, [score, highScore]);
+
+  const checkLevelProgress = useCallback((newScore: number, newLines: number, newGrid: Grid) => {
+    if (gameMode !== 'level' || !currentLevel) return;
+
+    const obj = currentLevel.objective;
+    let complete = false;
+
+    if (obj.type === 'score' && newScore >= obj.target) complete = true;
+    if (obj.type === 'lines' && newLines >= obj.target) complete = true;
+    if (obj.type === 'clear_grid') {
+      const remainingBlocks = newGrid.flat().some(cell => cell !== null);
+      if (!remainingBlocks) complete = true;
+    }
+
+    if (complete) {
+      setIsLevelComplete(true);
+      const nextUnlocked = currentLevel.id + 1;
+      if (nextUnlocked > unlockedLevel) {
+        setUnlockedLevel(nextUnlocked);
+        localStorage.setItem('puzzlify-unlocked', nextUnlocked.toString());
+      }
+    }
+  }, [gameMode, currentLevel, unlockedLevel]);
+
+  const startUnlimited = () => {
+    setGameMode('unlimited');
+    setView('playing');
+    resetGameState();
+  };
+
+  const startLevel = (lvl: Level) => {
+    setCurrentLevel(lvl);
+    setGameMode('level');
+    setView('playing');
+    resetGameState(lvl);
+  };
+
+  const resetGameState = (lvl?: Level) => {
+    const initialGrid = lvl?.startingGrid ? lvl.startingGrid.map(row => [...row]) : createEmptyGrid();
+    setGrid(initialGrid);
+    setAvailableShapes(getRandomShapes());
+    setScore(0);
+    setLinesCleared(0);
+    setCombo(0);
+    setStreak(0);
+    setIsGameOver(false);
+    setIsLevelComplete(false);
+    setShuffleTimer(null);
+  };
 
   const addXp = useCallback((amount: number) => {
     setXp(prevXp => {
@@ -148,16 +201,11 @@ export default function PuzzlifyBlocks() {
     if (activeShapes.length === 0) {
       const fresh = getRandomShapes();
       setAvailableShapes(fresh);
-      // Reset timer on manual tray clear to give player fresh time
       if (shuffleTimer !== null) setShuffleTimer(SHUFFLE_INTERVAL);
-      if (!checkValidMoves(currentGrid, fresh)) {
-        setIsGameOver(true);
-      }
+      if (!checkValidMoves(currentGrid, fresh)) setIsGameOver(true);
     } else {
       setAvailableShapes(newShapes);
-      if (!checkValidMoves(currentGrid, newShapes)) {
-        setIsGameOver(true);
-      }
+      if (!checkValidMoves(currentGrid, newShapes)) setIsGameOver(true);
     }
   }, [shuffleTimer]);
 
@@ -171,31 +219,25 @@ export default function PuzzlifyBlocks() {
       setDraggedShapeIndex(index);
       setDragPosition({ x: e.clientX, y: e.clientY });
       
-      if (gridRef.current) {
-        gridRectRef.current = gridRef.current.getBoundingClientRect();
-      }
+      if (gridRef.current) gridRectRef.current = gridRef.current.getBoundingClientRect();
     }
   };
 
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
-    
     setDragPosition({ x: e.clientX, y: e.clientY });
 
     const rect = gridRectRef.current;
     if (rect) {
-      const cellSize = (rect.width - 24) / 8; // Adjust based on grid padding/gap
-      const relativeX = e.clientX - rect.left - 12; // 12 is grid padding
+      const cellSize = (rect.width - 24) / 8;
+      const relativeX = e.clientX - rect.left - 12;
       const relativeY = e.clientY - rect.top - 12;
 
-      // Calculate which cell is under the "origin" of the piece being dragged
       const r = Math.round((relativeY - dragOffset.y) / cellSize);
       const c = Math.round((relativeX - dragOffset.x) / cellSize);
 
       if (r >= -2 && r < 10 && c >= -2 && c < 10) {
-        if (hoverCell?.r !== r || hoverCell?.c !== c) {
-          setHoverCell({ r, c });
-        }
+        if (hoverCell?.r !== r || hoverCell?.c !== c) setHoverCell({ r, c });
       } else {
         if (hoverCell !== null) setHoverCell(null);
       }
@@ -211,7 +253,6 @@ export default function PuzzlifyBlocks() {
       if (canPlaceShape(grid, shape, r, c)) {
         let nextGrid = placeShape(grid, shape, r, c);
         const points = shape.blocks.length * 10;
-        statsRef.current.blocksPlaced += shape.blocks.length;
         
         const { rows, cols } = findCompletedLines(nextGrid);
         
@@ -226,28 +267,33 @@ export default function PuzzlifyBlocks() {
             setIsShaking(false);
             
             const multiplier = rows.length + cols.length;
-            const comboBonus = combo * 50;
-            const streakBonus = streak * 100;
-            const linePoints = (multiplier * multiplier * 100) + comboBonus + streakBonus;
+            const linePoints = (multiplier * multiplier * 100) + (combo * 50) + (streak * 100);
             
-            setScore(prev => prev + points + linePoints);
+            const finalScore = score + points + linePoints;
+            const finalLines = linesCleared + multiplier;
+            
+            setScore(finalScore);
+            setLinesCleared(finalLines);
             addXp(points + linePoints);
             setCombo(prev => prev + 1);
             setStreak(prev => prev + 1);
             
-            statsRef.current.linesCleared += multiplier;
-            statsRef.current.maxCombo = Math.max(statsRef.current.maxCombo, combo + 1);
-            
+            checkLevelProgress(finalScore, finalLines, clearedGrid);
+
             const nextShapes = [...availableShapes];
             nextShapes[draggedShapeIndex] = null;
             refreshPiecesIfNeeded(nextShapes, clearedGrid);
           }, 300);
         } else {
           setGrid(nextGrid);
-          setScore(prev => prev + points);
+          const finalScore = score + points;
+          setScore(finalScore);
           addXp(points);
           setCombo(0);
           setStreak(0);
+          
+          checkLevelProgress(finalScore, linesCleared, nextGrid);
+
           const nextShapes = [...availableShapes];
           nextShapes[draggedShapeIndex] = null;
           refreshPiecesIfNeeded(nextShapes, nextGrid);
@@ -258,43 +304,18 @@ export default function PuzzlifyBlocks() {
     setDraggedShapeIndex(null);
     setHoverCell(null);
     gridRectRef.current = null;
-    saveStats();
-  }, [draggedShapeIndex, availableShapes, hoverCell, grid, combo, streak, refreshPiecesIfNeeded, addXp, saveStats]);
+  }, [draggedShapeIndex, availableShapes, hoverCell, grid, score, linesCleared, combo, streak, refreshPiecesIfNeeded, addXp, checkLevelProgress]);
 
   useEffect(() => {
     if (draggedShapeIndex !== null) {
       window.addEventListener('pointermove', handlePointerMove);
       window.addEventListener('pointerup', handlePointerUp);
-      window.addEventListener('pointercancel', handlePointerUp);
     }
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
     };
   }, [draggedShapeIndex, handlePointerMove, handlePointerUp]);
-
-  const handleCellClick = (r: number, c: number) => {
-    if (!activePowerup) return;
-
-    if (activePowerup === 'hammer') {
-      const nextGrid = grid.map(row => [...row]);
-      nextGrid[r][c] = null;
-      setGrid(nextGrid);
-      setPowerups(prev => ({ ...prev, hammer: Math.max(0, prev.hammer - 1) }));
-    } else if (activePowerup === 'bomb') {
-      const nextGrid = grid.map(row => [...row]);
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          const nr = r + dr, nc = c + dc;
-          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) nextGrid[nr][nc] = null;
-        }
-      }
-      setGrid(nextGrid);
-      setPowerups(prev => ({ ...prev, bomb: Math.max(0, prev.bomb - 1) }));
-    }
-    setActivePowerup(null);
-  };
 
   const useShuffle = () => {
     if (powerups.shuffle <= 0) return;
@@ -303,27 +324,124 @@ export default function PuzzlifyBlocks() {
     if (shuffleTimer !== null) setShuffleTimer(SHUFFLE_INTERVAL);
   };
 
-  const resetGame = () => {
-    statsRef.current.totalScore += score;
-    statsRef.current.gamesPlayed += 1;
-    saveStats();
+  const handleCellClick = (r: number, c: number) => {
+    if (!activePowerup) return;
+    const nextGrid = grid.map(row => [...row]);
 
-    setGrid(createEmptyGrid());
-    setAvailableShapes(getRandomShapes());
-    setScore(0);
-    setCombo(0);
-    setStreak(0);
-    setIsGameOver(false);
-    setShuffleTimer(null);
+    if (activePowerup === 'hammer') {
+      nextGrid[r][c] = null;
+      setPowerups(prev => ({ ...prev, hammer: Math.max(0, prev.hammer - 1) }));
+    } else if (activePowerup === 'bomb') {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) nextGrid[nr][nc] = null;
+        }
+      }
+      setPowerups(prev => ({ ...prev, bomb: Math.max(0, prev.bomb - 1) }));
+    }
+    setGrid(nextGrid);
+    setActivePowerup(null);
+    checkLevelProgress(score, linesCleared, nextGrid);
   };
 
-  if (!hasHydrated) {
+  if (!hasHydrated) return <div className="flex items-center justify-center min-h-screen bg-background"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>;
+
+  // --- VIEWS ---
+
+  if (view === 'menu') {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Loader2 className="w-10 h-10 text-primary animate-spin" />
+      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-12">
+        <div className="text-center space-y-4">
+          <div className="flex justify-center mb-6">
+            <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2.5rem] shadow-[0_0_50px_rgba(59,130,246,0.3)]">
+              <Blocks className="w-20 h-20 text-white" />
+            </div>
+          </div>
+          <h1 className="font-headline text-5xl font-black tracking-tighter text-white">
+            PUZZLIFY <span className="text-primary italic">BLOCKS</span>
+          </h1>
+          <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Select Simulation Protocol</p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 w-full max-w-[400px]">
+          <Button 
+            className="h-28 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
+            onClick={startUnlimited}
+          >
+            <div className="bg-primary/10 p-4 rounded-2xl group-hover:bg-primary/20 transition-colors">
+              <Gamepad2 className="w-8 h-8 text-primary" />
+            </div>
+            <div className="text-left">
+              <h3 className="text-xl font-bold text-white">Unlimited</h3>
+              <p className="text-xs text-muted-foreground">Endless high-score chase</p>
+            </div>
+          </Button>
+
+          <Button 
+            className="h-28 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
+            onClick={() => setView('level-select')}
+          >
+            <div className="bg-secondary/10 p-4 rounded-2xl group-hover:bg-secondary/20 transition-colors">
+              <LayoutGrid className="w-8 h-8 text-secondary" />
+            </div>
+            <div className="text-left">
+              <h3 className="text-xl font-bold text-white">Levels</h3>
+              <p className="text-xs text-muted-foreground">Target-based missions</p>
+            </div>
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-8 opacity-40">
+           <div className="flex items-center gap-2"><Trophy className="w-4 h-4" /><span className="text-xs font-bold">{highScore}</span></div>
+           <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4" /><span className="text-xs font-bold">{unlockedLevel - 1} Levels</span></div>
+        </div>
       </div>
     );
   }
+
+  if (view === 'level-select') {
+    return (
+      <div className="flex flex-col min-h-screen bg-background p-6">
+        <div className="flex items-center gap-4 mb-8">
+           <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-full bg-white/5 h-12 w-12 hover:bg-white/10">
+             <ChevronLeft className="w-6 h-6" />
+           </Button>
+           <h2 className="text-3xl font-black italic tracking-tighter">LEVEL ADVENTURE</h2>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 w-full max-w-[500px] mx-auto overflow-y-auto pb-12">
+          {LEVELS.map((lvl) => {
+            const isLocked = lvl.id > unlockedLevel;
+            return (
+              <Button
+                key={lvl.id}
+                disabled={isLocked}
+                onClick={() => startLevel(lvl)}
+                className={cn(
+                  "h-40 rounded-[2.5rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300",
+                  isLocked ? "bg-white/[0.02] border-white/5 opacity-50" : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 active:scale-95 shadow-xl"
+                )}
+              >
+                {isLocked ? (
+                  <Lock className="w-8 h-8 text-muted-foreground opacity-20" />
+                ) : (
+                  <>
+                    <span className="text-4xl font-black italic tracking-tighter opacity-20 absolute -right-2 -bottom-4">{lvl.id}</span>
+                    <h4 className="text-sm font-black tracking-widest uppercase opacity-40">Level</h4>
+                    <span className="text-4xl font-black italic text-primary">{lvl.id}</span>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase">{lvl.title}</p>
+                  </>
+                )}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // --- PLAYING VIEW ---
 
   return (
     <div className={cn(
@@ -331,67 +449,62 @@ export default function PuzzlifyBlocks() {
       isShaking && "shake"
     )}>
       
-      {/* HEADER WITH LOGO */}
+      {/* HEADER */}
       <div className="w-full max-w-[420px] mb-4 glass-panel p-4 rounded-3xl mt-4">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <div className="absolute inset-0 bg-primary blur-md opacity-20" />
-              <div className="relative bg-gradient-to-br from-primary to-secondary p-2 rounded-xl shadow-lg">
-                <Blocks className="w-7 h-7 text-white" />
-              </div>
-            </div>
+            <Button variant="ghost" size="icon" onClick={() => setView(gameMode === 'level' ? 'level-select' : 'menu')} className="rounded-xl bg-white/5">
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
             <div className="flex flex-col">
-              <h1 className="font-headline text-2xl font-extrabold tracking-tight text-white flex items-center gap-1">
-                <span className="text-primary italic">PUZZLIFY</span>
-                <span className="font-light opacity-90">BLOCKS</span>
+              <h1 className="font-headline text-lg font-black text-white leading-none">
+                {gameMode === 'unlimited' ? 'UNLIMITED' : `LEVEL ${currentLevel?.id}`}
               </h1>
-              <div className="flex items-center gap-2 mt-0.5">
-                 <span className="text-[9px] bg-primary/15 text-primary-foreground px-1.5 py-0.5 rounded font-bold uppercase tracking-widest border border-primary/20">RANK {level}</span>
-                 <div className="w-20 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                   <div 
-                     className="h-full bg-gradient-to-r from-primary to-secondary transition-all duration-700" 
-                     style={{ width: `${(xp / (level * 1000)) * 100}%` }}
-                   />
-                 </div>
-              </div>
+              <p className="text-[9px] text-primary uppercase font-black tracking-widest mt-1">
+                {gameMode === 'unlimited' ? 'Simulation Active' : currentLevel?.title}
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-             <Button 
-               variant="ghost" size="icon" className="rounded-full hover:bg-white/10 w-8 h-8"
-               onClick={() => setIsSoundEnabled(!isSoundEnabled)}
-             >
-               {isSoundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-50" />}
-             </Button>
-             <div className="text-right min-w-[70px]">
-                <p className="text-[9px] text-muted-foreground uppercase font-black flex items-center justify-end gap-1">
-                   Score
-                </p>
-                <p className="font-headline text-xl font-black text-white">{score.toLocaleString()}</p>
-             </div>
+          
+          <div className="text-right">
+            <p className="text-[9px] text-muted-foreground uppercase font-black">Score</p>
+            <p className="font-headline text-xl font-black text-white">{score.toLocaleString()}</p>
           </div>
         </div>
+
+        {/* Level Objective Bar */}
+        {gameMode === 'level' && currentLevel && (
+          <div className="mt-4 p-3 bg-white/5 rounded-2xl border border-white/5 space-y-2">
+            <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+              <span>{currentLevel.objective.type === 'score' ? 'Target Score' : currentLevel.objective.type === 'lines' ? 'Target Lines' : 'Clear All Blocks'}</span>
+              <span className="text-secondary">{currentLevel.objective.type === 'score' ? score : currentLevel.objective.type === 'lines' ? linesCleared : 'In Progress'} / {currentLevel.objective.target}</span>
+            </div>
+            <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+               <div 
+                 className="h-full bg-secondary transition-all duration-500" 
+                 style={{ 
+                   width: currentLevel.objective.type === 'score' 
+                     ? `${Math.min(100, (score / currentLevel.objective.target) * 100)}%`
+                     : currentLevel.objective.type === 'lines'
+                       ? `${Math.min(100, (linesCleared / currentLevel.objective.target) * 100)}%`
+                       : '50%'
+                 }} 
+               />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* AUTO-SHUFFLE STATUS */}
       {shuffleTimer !== null && (
-        <div className="w-full max-w-[420px] mb-4 flex items-center justify-between px-6 py-2 glass-panel rounded-2xl border border-primary/20 animate-in slide-in-from-top duration-500">
+        <div className="w-full max-w-[420px] mb-4 flex items-center justify-between px-6 py-2 glass-panel rounded-2xl border border-primary/20">
            <div className="flex items-center gap-2">
              <Timer className={cn("w-4 h-4", shuffleTimer <= 5 ? "text-destructive animate-pulse" : "text-primary")} />
              <span className="text-[10px] font-black uppercase tracking-widest">Dynamic Shuffle</span>
            </div>
-           <div className="flex items-center gap-3">
-             <div className="w-32 h-2 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                <div 
-                  className={cn("h-full transition-all duration-1000", shuffleTimer <= 5 ? "bg-destructive" : "bg-primary")} 
-                  style={{ width: `${(shuffleTimer / SHUFFLE_INTERVAL) * 100}%` }}
-                />
-             </div>
-             <span className={cn("font-headline font-black text-lg w-6", shuffleTimer <= 5 && "text-destructive animate-bounce")}>
-               {shuffleTimer}
-             </span>
-           </div>
+           <span className={cn("font-headline font-black text-lg w-6 text-right", shuffleTimer <= 5 && "text-destructive animate-bounce")}>
+             {shuffleTimer}
+           </span>
         </div>
       )}
 
@@ -399,21 +512,19 @@ export default function PuzzlifyBlocks() {
       <div className="relative">
         <div 
           ref={gridRef}
-          className="grid grid-cols-8 grid-rows-8 gap-1.5 p-3 glass-panel rounded-[2.5rem] border border-white/5 shadow-[0_0_50px_rgba(0,0,0,0.5)] relative overflow-hidden"
+          className="grid grid-cols-8 grid-rows-8 gap-1.5 p-3 glass-panel rounded-[2.5rem] border border-white/5 shadow-2xl relative overflow-hidden"
           style={{ width: 'min(90vw, 400px)', height: 'min(90vw, 400px)' }}
         >
           {grid.map((row, r) => row.map((cell, c) => {
             const isClearing = clearingLines.rows.includes(r) || clearingLines.cols.includes(c);
-            
             let ghostType: 'valid' | 'invalid' | null = null;
+            
             if (draggedShapeIndex !== null && hoverCell) {
               const shape = availableShapes[draggedShapeIndex];
               if (shape) {
                 const isValid = canPlaceShape(grid, shape, hoverCell.r, hoverCell.c);
                 const isPart = shape.blocks.some(([dr, dc]) => (hoverCell.r + dr === r) && (hoverCell.c + dc === c));
-                if (isPart) {
-                  ghostType = isValid ? 'valid' : 'invalid';
-                }
+                if (isPart) ghostType = isValid ? 'valid' : 'invalid';
               }
             }
 
@@ -421,90 +532,58 @@ export default function PuzzlifyBlocks() {
               <div
                 key={`${r}-${c}`}
                 onClick={() => handleCellClick(r, c)}
-                className={cn(
-                  "grid-cell w-full h-full rounded-md relative cursor-pointer",
-                  isClearing && "animate-line-burst z-20"
-                )}
+                className={cn("grid-cell w-full h-full rounded-md relative cursor-pointer", isClearing && "animate-line-burst z-20")}
               >
-                {cell !== null && !isClearing && (
-                  <div className="absolute inset-0 block-unit m-0.5 animate-in fade-in zoom-in duration-300 neon-glow" />
-                )}
-                {ghostType === 'valid' && (
-                   <div className="absolute inset-0 block-ghost-valid m-0.5" />
-                )}
-                {ghostType === 'invalid' && (
-                   <div className="absolute inset-0 block-ghost-invalid m-0.5" />
-                )}
+                {cell !== null && !isClearing && <div className="absolute inset-0 block-unit m-0.5 animate-in fade-in zoom-in duration-300 neon-glow" />}
+                {ghostType === 'valid' && <div className="absolute inset-0 block-ghost-valid m-0.5" />}
+                {ghostType === 'invalid' && <div className="absolute inset-0 block-ghost-invalid m-0.5" />}
               </div>
             );
           }))}
         </div>
-
-        {/* FEEDBACK OVERLAYS */}
         {combo > 1 && (
-          <div className="absolute -right-8 top-1/4 flex flex-col items-center animate-combo pointer-events-none">
-            <div className="bg-primary text-primary-foreground px-5 py-2 rounded-full text-xl font-black shadow-2xl border-2 border-white/40 italic">
-              COMBO x{combo}
-            </div>
+          <div className="absolute -right-8 top-1/4 animate-combo pointer-events-none">
+            <div className="bg-primary text-primary-foreground px-5 py-2 rounded-full text-xl font-black shadow-2xl border-2 border-white/40 italic">COMBO x{combo}</div>
           </div>
         )}
       </div>
 
       {/* TOOLS & PIECES */}
       <div className="w-full max-w-[420px] mt-6 space-y-6">
-        <div className="flex justify-between items-center px-4 py-2 glass-panel rounded-2xl border border-white/5">
+        <div className="flex justify-around items-center px-4 py-2 glass-panel rounded-2xl border border-white/5">
            <Button 
-            variant="ghost" 
-            className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110")}
-            onClick={() => setActivePowerup(activePowerup === 'hammer' ? null : 'hammer')}
-            disabled={powerups.hammer <= 0}
+            variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl", activePowerup === 'hammer' && "bg-primary text-white scale-110")}
+            onClick={() => setActivePowerup(activePowerup === 'hammer' ? null : 'hammer')} disabled={powerups.hammer <= 0}
            >
-             <Hammer className="w-5 h-5" />
-             <span className="text-[8px] font-black">{powerups.hammer}</span>
+             <Hammer className="w-5 h-5" /><span className="text-[8px] font-black">{powerups.hammer}</span>
            </Button>
            <Button 
-            variant="ghost" 
-            className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'bomb' && "bg-accent text-white scale-110")}
-            onClick={() => setActivePowerup(activePowerup === 'bomb' ? null : 'bomb')}
-            disabled={powerups.bomb <= 0}
+            variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl", activePowerup === 'bomb' && "bg-accent text-white scale-110")}
+            onClick={() => setActivePowerup(activePowerup === 'bomb' ? null : 'bomb')} disabled={powerups.bomb <= 0}
            >
-             <Bomb className="w-5 h-5" />
-             <span className="text-[8px] font-black">{powerups.bomb}</span>
+             <Bomb className="w-5 h-5" /><span className="text-[8px] font-black">{powerups.bomb}</span>
            </Button>
-           <Button 
-            variant="ghost" 
-            className="flex flex-col h-14 w-14 gap-1 rounded-xl"
-            onClick={useShuffle}
-            disabled={powerups.shuffle <= 0}
-           >
-             <Zap className="w-5 h-5 text-yellow-400" />
-             <span className="text-[8px] font-black">{powerups.shuffle}</span>
+           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={useShuffle} disabled={powerups.shuffle <= 0}>
+             <Zap className="w-5 h-5 text-yellow-400" /><span className="text-[8px] font-black">{powerups.shuffle}</span>
            </Button>
            <div className="w-px h-10 bg-white/10 mx-2" />
-           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={resetGame}>
-             <RefreshCw className="w-5 h-5 opacity-40" />
-             <span className="text-[8px] font-black opacity-40">RETRY</span>
+           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={() => resetGameState(currentLevel || undefined)}>
+             <RefreshCw className="w-5 h-5 opacity-40" /><span className="text-[8px] font-black opacity-40">RETRY</span>
            </Button>
         </div>
 
-        {/* PIECE TRAY */}
-        <div className="flex justify-around items-center h-[140px] glass-panel rounded-[2rem] border border-white/5 p-4 relative">
+        <div className="flex justify-around items-center h-[140px] glass-panel rounded-[2rem] border border-white/5 p-4">
           {availableShapes.map((shape, i) => (
             <div key={i} className="flex items-center justify-center w-1/3 min-h-[100px] relative">
               {shape ? (
                 <div 
-                  className={cn(
-                    "transition-all duration-200",
-                    draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 scale-100"
-                  )}
+                  className={cn("transition-all duration-200", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 scale-100")}
                   onPointerDown={(e) => handlePointerDown(i, e)}
                 >
                   <BlockPiece shape={shape} index={i} />
                 </div>
               ) : (
-                <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center animate-pulse">
-                  <div className="w-2 h-2 rounded-full bg-primary/20" />
-                </div>
+                <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center animate-pulse"><div className="w-2 h-2 rounded-full bg-primary/20" /></div>
               )}
             </div>
           ))}
@@ -515,59 +594,53 @@ export default function PuzzlifyBlocks() {
       {draggedShapeIndex !== null && availableShapes[draggedShapeIndex] && (
         <div 
           className="fixed pointer-events-none z-[999] opacity-95 scale-110"
-          style={{ 
-            left: `0px`, 
-            top: `0px`,
-            transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`,
-            willChange: 'transform'
-          }}
+          style={{ transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, left: 0, top: 0, willChange: 'transform' }}
         >
           <BlockPiece shape={availableShapes[draggedShapeIndex]!} index={-1} isDragging />
+        </div>
+      )}
+
+      {/* WIN MODAL */}
+      {isLevelComplete && (
+        <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in zoom-in duration-500">
+           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[3rem]">
+              <div className="flex justify-center"><CheckCircle2 className="w-20 h-20 text-secondary animate-bounce" /></div>
+              <div className="space-y-2">
+                <h2 className="text-4xl font-black italic tracking-tighter text-white">LEVEL COMPLETE</h2>
+                <p className="text-xs text-muted-foreground font-bold tracking-widest uppercase">Objective Secured</p>
+              </div>
+              <div className="bg-white/5 p-6 rounded-3xl border border-white/5">
+                 <p className="text-[10px] text-muted-foreground uppercase font-black mb-1">XP Earned</p>
+                 <p className="text-2xl font-black text-secondary">+{score * 2}</p>
+              </div>
+              <Button 
+                className="w-full h-16 bg-secondary text-secondary-foreground text-xl font-black italic rounded-3xl shadow-2xl" 
+                onClick={() => setView('level-select')}
+              >
+                NEXT LEVEL
+              </Button>
+           </Card>
         </div>
       )}
 
       {/* GAME OVER MODAL */}
       {isGameOver && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in fade-in duration-700">
-          <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-10 relative overflow-hidden rounded-[3rem]">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-accent to-secondary" />
-            <div className="flex justify-center">
-              <div className="bg-primary/10 border border-primary/20 p-6 rounded-[2.5rem] shadow-[0_0_30px_rgba(154,82,242,0.2)]">
-                <Target className="w-16 h-16 text-primary" />
-              </div>
-            </div>
-            
+          <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-10 rounded-[3rem]">
+            <div className="flex justify-center"><Target className="w-16 h-16 text-primary" /></div>
             <div className="space-y-3">
-              <h2 className="font-headline text-4xl font-black italic tracking-tighter text-white uppercase">Game Over</h2>
+              <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">Game Over</h2>
               <p className="text-[11px] text-muted-foreground font-black uppercase tracking-[0.4em]">Simulation Status: Terminated</p>
             </div>
-            
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white/5 p-6 rounded-[2rem] border border-white/5">
-                <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 tracking-widest">Final Score</p>
-                <p className="font-headline text-3xl font-black text-secondary">{score.toLocaleString()}</p>
-              </div>
-              <div className="bg-white/5 p-6 rounded-[2rem] border border-white/5">
-                <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 tracking-widest">Best Score</p>
-                <p className="font-headline text-3xl font-black text-primary">{highScore.toLocaleString()}</p>
-              </div>
+              <div className="bg-white/5 p-6 rounded-[2rem]"><p className="text-[10px] uppercase font-black text-muted-foreground mb-2">Score</p><p className="font-headline text-3xl font-black text-secondary">{score.toLocaleString()}</p></div>
+              <div className="bg-white/5 p-6 rounded-[2rem]"><p className="text-[10px] uppercase font-black text-muted-foreground mb-2">Best</p><p className="font-headline text-3xl font-black text-primary">{highScore.toLocaleString()}</p></div>
             </div>
-
-            <Button className="w-full h-20 bg-primary text-primary-foreground text-xl font-black italic rounded-3xl shadow-[0_15px_45_px_rgba(154,82,242,0.4)] hover:scale-[1.02] transition-all" onClick={resetGame}>
-              RE-INITIALIZE
-            </Button>
+            <Button className="w-full h-20 bg-primary text-primary-foreground text-xl font-black italic rounded-3xl shadow-2xl" onClick={() => resetGameState(currentLevel || undefined)}>RE-INITIALIZE</Button>
           </Card>
         </div>
       )}
-
-      <footer className="mt-auto py-8 flex items-center gap-6 opacity-30">
-        <div className="flex items-center gap-2">
-           <History className="w-3 h-3" />
-           <span className="text-[9px] font-black uppercase tracking-widest">Core Statistics</span>
-        </div>
-        <div className="w-1 h-1 bg-white rounded-full" />
-        <p className="text-[9px] uppercase tracking-[0.3em] font-black italic">Puzzlify Blocks v5.0.0</p>
-      </footer>
     </div>
   );
 }
+
