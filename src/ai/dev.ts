@@ -1,4 +1,4 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/generate-daily-challenge-level.ts';
+// AI Flow registrations removed as requested
