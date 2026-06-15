@@ -32,12 +32,14 @@ import {
   Lock,
   ChevronLeft,
   CheckCircle2,
-  Info,
-  Play
+  Play,
+  Sparkles,
+  BrainCircuit
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { generateDailyChallengeLevel } from '@/ai/flows/generate-daily-challenge-level';
 
-type GameMode = 'unlimited' | 'level';
+type GameMode = 'unlimited' | 'level' | 'daily';
 type View = 'menu' | 'playing' | 'level-select';
 
 export default function PuzzlifyBlocks() {
@@ -46,6 +48,7 @@ export default function PuzzlifyBlocks() {
   const [currentLevel, setCurrentLevel] = useState<Level | null>(null);
   const [unlockedLevel, setUnlockedLevel] = useState(1);
   const [showLevelIntro, setShowLevelIntro] = useState(false);
+  const [isAiLoading, setIsAiLoading] = useState(false);
 
   const [grid, setGrid] = useState<Grid>(createEmptyGrid());
   const [availableShapes, setAvailableShapes] = useState<(Shape | null)[]>([null, null, null]);
@@ -127,7 +130,7 @@ export default function PuzzlifyBlocks() {
   }, []);
 
   const checkLevelProgress = useCallback((newScore: number, newLines: number, newGrid: Grid) => {
-    if (gameMode !== 'level' || !currentLevel) return;
+    if ((gameMode !== 'level' && gameMode !== 'daily') || !currentLevel) return;
 
     const obj = currentLevel.objective;
     let complete = false;
@@ -141,10 +144,12 @@ export default function PuzzlifyBlocks() {
 
     if (complete) {
       setIsLevelComplete(true);
-      const nextUnlocked = currentLevel.id + 1;
-      if (nextUnlocked > unlockedLevel) {
-        setUnlockedLevel(nextUnlocked);
-        localStorage.setItem('puzzlify-unlocked', nextUnlocked.toString());
+      if (gameMode === 'level') {
+        const nextUnlocked = currentLevel.id + 1;
+        if (nextUnlocked > unlockedLevel) {
+          setUnlockedLevel(nextUnlocked);
+          localStorage.setItem('puzzlify-unlocked', nextUnlocked.toString());
+        }
       }
     }
   }, [gameMode, currentLevel, unlockedLevel, getRemainingBlocks]);
@@ -162,6 +167,38 @@ export default function PuzzlifyBlocks() {
     setView('playing');
     resetGameState(lvl);
     setShowLevelIntro(true);
+  };
+
+  const startDailyChallenge = async () => {
+    setIsAiLoading(true);
+    try {
+      const dailyData = await generateDailyChallengeLevel({
+        playerPerformance: {
+          averageScore: score || 500,
+          difficultyPreference: unlockedLevel > 10 ? 'hard' : unlockedLevel > 5 ? 'medium' : 'easy'
+        }
+      });
+
+      const dailyLevel: Level = {
+        id: 0,
+        title: "DAILY ARCHITECT",
+        description: dailyData.challengeMessage,
+        objective: { type: 'clear_grid', target: 0 },
+        startingGrid: dailyData.grid,
+        hint: dailyData.challengeMessage,
+        isDaily: true
+      };
+
+      setCurrentLevel(dailyLevel);
+      setGameMode('daily');
+      setView('playing');
+      resetGameState(dailyLevel);
+      setShowLevelIntro(true);
+    } catch (error) {
+      console.error("AI Generation failed", error);
+    } finally {
+      setIsAiLoading(false);
+    }
   };
 
   const resetGameState = (lvl?: Level) => {
@@ -340,30 +377,31 @@ export default function PuzzlifyBlocks() {
   };
 
   const blocksRemaining = getRemainingBlocks(grid);
+  const totalStartingBlocks = currentLevel?.startingGrid?.flat().filter(c => c !== null).length || 1;
   const clearGridProgress = currentLevel?.objective.type === 'clear_grid' 
-    ? Math.max(0, 100 - (blocksRemaining / 64) * 100) 
+    ? Math.max(0, 100 - (blocksRemaining / totalStartingBlocks) * 100) 
     : 0;
 
   if (!hasHydrated) return <div className="flex items-center justify-center min-h-screen bg-background"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>;
 
   if (view === 'menu') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-12">
+      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-8">
         <div className="text-center space-y-4">
           <div className="flex justify-center mb-6">
-            <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2.5rem] shadow-[0_0_50px_rgba(59,130,246,0.3)]">
+            <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2.5rem] shadow-[0_0_50px_rgba(59,130,246,0.3)] animate-pulse">
               <Blocks className="w-20 h-20 text-white" />
             </div>
           </div>
           <h1 className="font-headline text-5xl font-black tracking-tighter text-white uppercase">
             PUZZLIFY <span className="text-primary italic">BLOCKS</span>
           </h1>
-          <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Select Protocol</p>
+          <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Simulation Interface</p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 w-full max-w-[400px]">
           <Button 
-            className="h-28 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
+            className="h-24 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
             onClick={startUnlimited}
           >
             <div className="bg-primary/10 p-4 rounded-2xl group-hover:bg-primary/20 transition-colors">
@@ -371,12 +409,12 @@ export default function PuzzlifyBlocks() {
             </div>
             <div className="text-left">
               <h3 className="text-xl font-bold text-white">Unlimited</h3>
-              <p className="text-xs text-muted-foreground">High-score simulation</p>
+              <p className="text-xs text-muted-foreground">High-score protocol</p>
             </div>
           </Button>
 
           <Button 
-            className="h-28 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
+            className="h-24 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
             onClick={() => setView('level-select')}
           >
             <div className="bg-secondary/10 p-4 rounded-2xl group-hover:bg-secondary/20 transition-colors">
@@ -384,12 +422,26 @@ export default function PuzzlifyBlocks() {
             </div>
             <div className="text-left">
               <h3 className="text-xl font-bold text-white">Adventure</h3>
-              <p className="text-xs text-muted-foreground">Infinite Path Challenge</p>
+              <p className="text-xs text-muted-foreground">Infinite progression</p>
+            </div>
+          </Button>
+
+          <Button 
+            disabled={isAiLoading}
+            className="h-24 rounded-[2rem] bg-gradient-to-r from-accent/10 to-transparent border border-accent/20 hover:bg-accent/20 hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group overflow-hidden"
+            onClick={startDailyChallenge}
+          >
+            <div className="bg-accent/20 p-4 rounded-2xl group-hover:bg-accent/30 transition-colors relative">
+              {isAiLoading ? <Loader2 className="w-8 h-8 text-accent animate-spin" /> : <Sparkles className="w-8 h-8 text-accent animate-pulse" />}
+            </div>
+            <div className="text-left">
+              <h3 className="text-xl font-bold text-white">Daily Architect</h3>
+              <p className="text-xs text-muted-foreground">AI-Generated Level</p>
             </div>
           </Button>
         </div>
 
-        <div className="flex items-center gap-8 opacity-40">
+        <div className="flex items-center gap-8 opacity-40 mt-4">
            <div className="flex items-center gap-2"><Trophy className="w-4 h-4" /><span className="text-xs font-bold">{highScore}</span></div>
            <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4" /><span className="text-xs font-bold">{unlockedLevel - 1} Clear</span></div>
         </div>
@@ -406,7 +458,7 @@ export default function PuzzlifyBlocks() {
            <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-full bg-white/5 h-12 w-12 hover:bg-white/10">
              <ChevronLeft className="w-6 h-6" />
            </Button>
-           <h2 className="text-3xl font-black italic tracking-tighter">ADVENTURE MAP</h2>
+           <h2 className="text-3xl font-black italic tracking-tighter">PROTOCOLS</h2>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-[800px] mx-auto overflow-y-auto pb-12 pr-2">
@@ -418,7 +470,7 @@ export default function PuzzlifyBlocks() {
                 disabled={isLocked}
                 onClick={() => startLevel(lvl)}
                 className={cn(
-                  "h-44 rounded-[2.5rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300 border",
+                  "h-40 rounded-[2.5rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300 border",
                   isLocked 
                     ? "bg-white/[0.02] border-white/5 opacity-50 grayscale" 
                     : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 active:scale-95 shadow-xl"
@@ -458,8 +510,9 @@ export default function PuzzlifyBlocks() {
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <div className="flex flex-col">
-              <h1 className="font-headline text-lg font-black text-white leading-none uppercase">
-                {gameMode === 'unlimited' ? 'UNLIMITED' : `LEVEL ${currentLevel?.id}`}
+              <h1 className="font-headline text-lg font-black text-white leading-none uppercase flex items-center gap-2">
+                {gameMode === 'unlimited' ? 'UNLIMITED' : gameMode === 'daily' ? 'DAILY CHALLENGE' : `LEVEL ${currentLevel?.id}`}
+                {gameMode === 'daily' && <BrainCircuit className="w-4 h-4 text-accent" />}
               </h1>
               <p className="text-[9px] text-primary uppercase font-black tracking-widest mt-1">
                 {gameMode === 'unlimited' ? 'Simulation Active' : currentLevel?.title}
@@ -473,23 +526,23 @@ export default function PuzzlifyBlocks() {
           </div>
         </div>
 
-        {gameMode === 'level' && currentLevel && (
+        {(gameMode === 'level' || gameMode === 'daily') && currentLevel && (
           <div className="mt-4 p-3 bg-white/5 rounded-2xl border border-white/5 space-y-2">
             <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
               <span className="flex items-center gap-1">
                 {currentLevel.objective.type === 'score' ? 'Target Score' : 
                  currentLevel.objective.type === 'lines' ? 'Target Lines' : 
-                 'Clear All Blocks'}
+                 'Protocol: Clear Grid'}
               </span>
               <span className="text-secondary">
                 {currentLevel.objective.type === 'score' ? `${score} / ${currentLevel.objective.target}` : 
                  currentLevel.objective.type === 'lines' ? `${linesCleared} / ${currentLevel.objective.target}` : 
-                 `${blocksRemaining} Remaining`}
+                 `${blocksRemaining} Units Remaining`}
               </span>
             </div>
             <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
                <div 
-                 className="h-full bg-secondary transition-all duration-500" 
+                 className="h-full bg-secondary transition-all duration-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]" 
                  style={{ 
                    width: currentLevel.objective.type === 'score' 
                      ? `${Math.min(100, (score / currentLevel.objective.target) * 100)}%`
@@ -507,7 +560,7 @@ export default function PuzzlifyBlocks() {
         <div className="w-full max-w-[420px] mb-4 flex items-center justify-between px-6 py-2 glass-panel rounded-2xl border border-primary/20">
            <div className="flex items-center gap-2">
              <Timer className={cn("w-4 h-4", shuffleTimer <= 5 ? "text-destructive animate-pulse" : "text-primary")} />
-             <span className="text-[10px] font-black uppercase tracking-widest">Dynamic Shuffle</span>
+             <span className="text-[10px] font-black uppercase tracking-widest">System Shuffle</span>
            </div>
            <span className={cn("font-headline font-black text-lg w-6 text-right", shuffleTimer <= 5 && "text-destructive animate-bounce")}>
              {shuffleTimer}
@@ -612,29 +665,33 @@ export default function PuzzlifyBlocks() {
         <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-300">
            <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.05] glass-panel text-center space-y-8 rounded-[3rem] shadow-2xl">
               <div className="flex justify-center">
-                 <div className="bg-primary/20 p-6 rounded-full">
-                    {currentLevel.objective.type === 'clear_grid' ? <Target className="w-12 h-12 text-primary" /> : <Play className="w-12 h-12 text-primary" />}
+                 <div className="bg-primary/20 p-6 rounded-full relative">
+                    {currentLevel.isDaily ? <Sparkles className="w-12 h-12 text-accent animate-pulse" /> : currentLevel.objective.type === 'clear_grid' ? <Target className="w-12 h-12 text-primary" /> : <Play className="w-12 h-12 text-primary" />}
                  </div>
               </div>
               <div className="space-y-4">
-                <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase leading-none">LEVEL {currentLevel.id}<br/><span className="text-primary">{currentLevel.title}</span></h2>
+                <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase leading-none">
+                  {currentLevel.isDaily ? "DAILY CHALLENGE" : `LEVEL ${currentLevel.id}`}
+                  <br/>
+                  <span className="text-primary">{currentLevel.title}</span>
+                </h2>
                 <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
                    <p className="text-sm font-bold text-white mb-2 uppercase tracking-widest opacity-60">Objective</p>
                    <p className="text-xl font-black text-secondary">
                       {currentLevel.objective.type === 'score' ? `Reach ${currentLevel.objective.target} points` : 
                        currentLevel.objective.type === 'lines' ? `Clear ${currentLevel.objective.target} lines` : 
-                       'Clear all blocks from the grid!'}
+                       'DECONSTRUCT ALL BLOCKS'}
                    </p>
                 </div>
                 {currentLevel.hint && (
-                  <p className="text-xs text-muted-foreground italic font-medium px-4">{currentLevel.hint}</p>
+                  <p className="text-xs text-muted-foreground italic font-medium px-4 leading-relaxed">{currentLevel.hint}</p>
                 )}
               </div>
               <Button 
                 className="w-full h-16 bg-primary text-primary-foreground text-xl font-black italic rounded-3xl shadow-xl hover:scale-105 active:scale-95 transition-all" 
                 onClick={() => setShowLevelIntro(false)}
               >
-                START MISSION
+                INITIALIZE
               </Button>
            </Card>
         </div>
@@ -645,19 +702,21 @@ export default function PuzzlifyBlocks() {
            <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[3rem]">
               <div className="flex justify-center"><CheckCircle2 className="w-20 h-20 text-secondary animate-bounce" /></div>
               <div className="space-y-2">
-                <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">MISSION COMPLETE</h2>
-                <p className="text-xs text-muted-foreground font-bold tracking-widest uppercase">Protocol Fulfilled</p>
+                <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">PROTOCOL FULFILLED</h2>
+                <p className="text-xs text-muted-foreground font-bold tracking-widest uppercase">Grid Cleared</p>
               </div>
               <Button 
                 className="w-full h-16 bg-secondary text-secondary-foreground text-xl font-black italic rounded-3xl shadow-2xl" 
                 onClick={() => {
-                  if (currentLevel) {
+                  if (gameMode === 'daily') {
+                    setView('menu');
+                  } else if (currentLevel) {
                     const nextLvl = getLevel(currentLevel.id + 1);
                     startLevel(nextLvl);
                   }
                 }}
               >
-                NEXT LEVEL
+                {gameMode === 'daily' ? 'RETURN TO BASE' : 'NEXT MISSION'}
               </Button>
            </Card>
         </div>
@@ -682,3 +741,4 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
+
