@@ -32,7 +32,7 @@ import {
   Lock,
   ChevronLeft,
   CheckCircle2,
-  ScrollArea
+  Info
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -120,6 +120,10 @@ export default function PuzzlifyBlocks() {
     }
   }, [score, highScore]);
 
+  const getRemainingBlocks = useCallback((currentGrid: Grid) => {
+    return currentGrid.flat().filter(cell => cell !== null).length;
+  }, []);
+
   const checkLevelProgress = useCallback((newScore: number, newLines: number, newGrid: Grid) => {
     if (gameMode !== 'level' || !currentLevel) return;
 
@@ -129,8 +133,8 @@ export default function PuzzlifyBlocks() {
     if (obj.type === 'score' && newScore >= obj.target) complete = true;
     if (obj.type === 'lines' && newLines >= obj.target) complete = true;
     if (obj.type === 'clear_grid') {
-      const remainingBlocks = newGrid.flat().some(cell => cell !== null);
-      if (!remainingBlocks) complete = true;
+      const remaining = getRemainingBlocks(newGrid);
+      if (remaining === 0) complete = true;
     }
 
     if (complete) {
@@ -141,7 +145,7 @@ export default function PuzzlifyBlocks() {
         localStorage.setItem('puzzlify-unlocked', nextUnlocked.toString());
       }
     }
-  }, [gameMode, currentLevel, unlockedLevel]);
+  }, [gameMode, currentLevel, unlockedLevel, getRemainingBlocks]);
 
   const startUnlimited = () => {
     setGameMode('unlimited');
@@ -167,6 +171,7 @@ export default function PuzzlifyBlocks() {
     setIsGameOver(false);
     setIsLevelComplete(false);
     setShuffleTimer(null);
+    setActivePowerup(null);
   };
 
   const addXp = useCallback((amount: number) => {
@@ -330,6 +335,11 @@ export default function PuzzlifyBlocks() {
     checkLevelProgress(score, linesCleared, nextGrid);
   };
 
+  const blocksRemaining = getRemainingBlocks(grid);
+  const clearGridProgress = currentLevel?.objective.type === 'clear_grid' 
+    ? Math.max(0, 100 - (blocksRemaining / 64) * 100) 
+    : 0;
+
   if (!hasHydrated) return <div className="flex items-center justify-center min-h-screen bg-background"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>;
 
   if (view === 'menu') {
@@ -370,7 +380,7 @@ export default function PuzzlifyBlocks() {
             </div>
             <div className="text-left">
               <h3 className="text-xl font-bold text-white">Adventure</h3>
-              <p className="text-xs text-muted-foreground">Procedural Infinite Path</p>
+              <p className="text-xs text-muted-foreground">Infinite Path Challenge</p>
             </div>
           </Button>
         </div>
@@ -384,7 +394,6 @@ export default function PuzzlifyBlocks() {
   }
 
   if (view === 'level-select') {
-    // Generate some display levels. Since it's infinite, we show up to current + some buffer
     const displayLevels = Array.from({ length: Math.max(INITIAL_LEVEL_COUNT, unlockedLevel + 10) }, (_, i) => getLevel(i + 1));
     
     return (
@@ -393,7 +402,7 @@ export default function PuzzlifyBlocks() {
            <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-full bg-white/5 h-12 w-12 hover:bg-white/10">
              <ChevronLeft className="w-6 h-6" />
            </Button>
-           <h2 className="text-3xl font-black italic tracking-tighter">INFINITE ADVENTURE</h2>
+           <h2 className="text-3xl font-black italic tracking-tighter">ADVENTURE MAP</h2>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-[800px] mx-auto overflow-y-auto pb-12 pr-2">
@@ -416,11 +425,11 @@ export default function PuzzlifyBlocks() {
                 ) : (
                   <>
                     <span className="text-4xl font-black italic tracking-tighter opacity-10 absolute -right-2 -bottom-4">{lvl.id}</span>
-                    <h4 className="text-[10px] font-black tracking-widest uppercase opacity-40">Protocol</h4>
+                    <h4 className="text-[10px] font-black tracking-widest uppercase opacity-40">Level</h4>
                     <span className="text-5xl font-black italic text-primary">{lvl.id}</span>
                     <p className="text-[9px] font-bold text-muted-foreground uppercase text-center px-4 leading-tight">{lvl.title}</p>
                     <div className="mt-2 bg-secondary/10 px-2 py-0.5 rounded-full">
-                       <span className="text-[8px] font-black text-secondary tracking-widest">{lvl.objective.type.toUpperCase()}</span>
+                       <span className="text-[8px] font-black text-secondary tracking-widest">{lvl.objective.type.replace('_', ' ').toUpperCase()}</span>
                     </div>
                   </>
                 )}
@@ -463,9 +472,23 @@ export default function PuzzlifyBlocks() {
         {gameMode === 'level' && currentLevel && (
           <div className="mt-4 p-3 bg-white/5 rounded-2xl border border-white/5 space-y-2">
             <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
-              <span>{currentLevel.objective.type === 'score' ? 'Target Score' : currentLevel.objective.type === 'lines' ? 'Target Lines' : 'Clear Grid'}</span>
+              <span className="flex items-center gap-1">
+                {currentLevel.objective.type === 'score' ? 'Target Score' : 
+                 currentLevel.objective.type === 'lines' ? 'Target Lines' : 
+                 'Clear All Blocks'}
+                {currentLevel.objective.type === 'clear_grid' && (
+                  <div className="group relative">
+                    <Info className="w-3 h-3 text-muted-foreground" />
+                    <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-popover text-[8px] rounded-lg border hidden group-hover:block z-50">
+                      Objective: Clear every single block from the grid to win!
+                    </div>
+                  </div>
+                )}
+              </span>
               <span className="text-secondary">
-                {currentLevel.objective.type === 'score' ? score : currentLevel.objective.type === 'lines' ? linesCleared : '...'} / {currentLevel.objective.target}
+                {currentLevel.objective.type === 'score' ? `${score} / ${currentLevel.objective.target}` : 
+                 currentLevel.objective.type === 'lines' ? `${linesCleared} / ${currentLevel.objective.target}` : 
+                 `${blocksRemaining} Remaining`}
               </span>
             </div>
             <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
@@ -476,7 +499,7 @@ export default function PuzzlifyBlocks() {
                      ? `${Math.min(100, (score / currentLevel.objective.target) * 100)}%`
                      : currentLevel.objective.type === 'lines'
                        ? `${Math.min(100, (linesCleared / currentLevel.objective.target) * 100)}%`
-                       : '50%'
+                       : `${Math.min(100, clearGridProgress)}%`
                  }} 
                />
             </div>
@@ -519,7 +542,11 @@ export default function PuzzlifyBlocks() {
               <div
                 key={`${r}-${c}`}
                 onClick={() => handleCellClick(r, c)}
-                className={cn("grid-cell w-full h-full rounded-md relative cursor-pointer", isClearing && "animate-line-burst z-20")}
+                className={cn(
+                  "grid-cell w-full h-full rounded-md relative cursor-pointer", 
+                  isClearing && "animate-line-burst z-20",
+                  activePowerup && "hover:bg-white/10"
+                )}
               >
                 {cell !== null && !isClearing && <div className="absolute inset-0 block-unit m-0.5 animate-in fade-in zoom-in duration-300 neon-glow" />}
                 {ghostType === 'valid' && <div className="absolute inset-0 block-ghost-valid m-0.5" />}
@@ -538,13 +565,13 @@ export default function PuzzlifyBlocks() {
       <div className="w-full max-w-[420px] mt-6 space-y-6">
         <div className="flex justify-around items-center px-4 py-2 glass-panel rounded-2xl border border-white/5">
            <Button 
-            variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl", activePowerup === 'hammer' && "bg-primary text-white scale-110")}
+            variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_20px_rgba(59,130,246,0.5)]")}
             onClick={() => setActivePowerup(activePowerup === 'hammer' ? null : 'hammer')} disabled={powerups.hammer <= 0}
            >
              <Hammer className="w-5 h-5" /><span className="text-[8px] font-black">{powerups.hammer}</span>
            </Button>
            <Button 
-            variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl", activePowerup === 'bomb' && "bg-accent text-white scale-110")}
+            variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'bomb' && "bg-accent text-white scale-110 shadow-[0_0_20px_rgba(244,63,94,0.5)]")}
             onClick={() => setActivePowerup(activePowerup === 'bomb' ? null : 'bomb')} disabled={powerups.bomb <= 0}
            >
              <Bomb className="w-5 h-5" /><span className="text-[8px] font-black">{powerups.bomb}</span>
