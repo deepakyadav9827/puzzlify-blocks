@@ -32,7 +32,8 @@ import {
   Lock,
   ChevronLeft,
   CheckCircle2,
-  Info
+  Info,
+  Play
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -44,6 +45,7 @@ export default function PuzzlifyBlocks() {
   const [gameMode, setGameMode] = useState<GameMode>('unlimited');
   const [currentLevel, setCurrentLevel] = useState<Level | null>(null);
   const [unlockedLevel, setUnlockedLevel] = useState(1);
+  const [showLevelIntro, setShowLevelIntro] = useState(false);
 
   const [grid, setGrid] = useState<Grid>(createEmptyGrid());
   const [availableShapes, setAvailableShapes] = useState<(Shape | null)[]>([null, null, null]);
@@ -94,7 +96,7 @@ export default function PuzzlifyBlocks() {
   }, [score, shuffleTimer, gameMode]);
 
   useEffect(() => {
-    if (shuffleTimer === null || isGameOver || isLevelComplete) return;
+    if (shuffleTimer === null || isGameOver || isLevelComplete || showLevelIntro) return;
 
     const intervalId = setInterval(() => {
       setShuffleTimer(prev => {
@@ -104,7 +106,7 @@ export default function PuzzlifyBlocks() {
     }, 1000);
 
     return () => clearInterval(intervalId);
-  }, [shuffleTimer, isGameOver, isLevelComplete]);
+  }, [shuffleTimer, isGameOver, isLevelComplete, showLevelIntro]);
 
   useEffect(() => {
     if (shuffleTimer === 0) {
@@ -151,6 +153,7 @@ export default function PuzzlifyBlocks() {
     setGameMode('unlimited');
     setView('playing');
     resetGameState();
+    setShowLevelIntro(false);
   };
 
   const startLevel = (lvl: Level) => {
@@ -158,6 +161,7 @@ export default function PuzzlifyBlocks() {
     setGameMode('level');
     setView('playing');
     resetGameState(lvl);
+    setShowLevelIntro(true);
   };
 
   const resetGameState = (lvl?: Level) => {
@@ -200,7 +204,7 @@ export default function PuzzlifyBlocks() {
   }, [shuffleTimer]);
 
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
-    if (availableShapes[index]) {
+    if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
       setDragOffset({
         x: e.clientX - rect.left,
@@ -476,14 +480,6 @@ export default function PuzzlifyBlocks() {
                 {currentLevel.objective.type === 'score' ? 'Target Score' : 
                  currentLevel.objective.type === 'lines' ? 'Target Lines' : 
                  'Clear All Blocks'}
-                {currentLevel.objective.type === 'clear_grid' && (
-                  <div className="group relative">
-                    <Info className="w-3 h-3 text-muted-foreground" />
-                    <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-popover text-[8px] rounded-lg border hidden group-hover:block z-50">
-                      Objective: Clear every single block from the grid to win!
-                    </div>
-                  </div>
-                )}
               </span>
               <span className="text-secondary">
                 {currentLevel.objective.type === 'score' ? `${score} / ${currentLevel.objective.target}` : 
@@ -609,6 +605,38 @@ export default function PuzzlifyBlocks() {
           style={{ transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, left: 0, top: 0, willChange: 'transform' }}
         >
           <BlockPiece shape={availableShapes[draggedShapeIndex]!} index={-1} isDragging />
+        </div>
+      )}
+
+      {showLevelIntro && currentLevel && (
+        <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-300">
+           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.05] glass-panel text-center space-y-8 rounded-[3rem] shadow-2xl">
+              <div className="flex justify-center">
+                 <div className="bg-primary/20 p-6 rounded-full">
+                    {currentLevel.objective.type === 'clear_grid' ? <Target className="w-12 h-12 text-primary" /> : <Play className="w-12 h-12 text-primary" />}
+                 </div>
+              </div>
+              <div className="space-y-4">
+                <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase leading-none">LEVEL {currentLevel.id}<br/><span className="text-primary">{currentLevel.title}</span></h2>
+                <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+                   <p className="text-sm font-bold text-white mb-2 uppercase tracking-widest opacity-60">Objective</p>
+                   <p className="text-xl font-black text-secondary">
+                      {currentLevel.objective.type === 'score' ? `Reach ${currentLevel.objective.target} points` : 
+                       currentLevel.objective.type === 'lines' ? `Clear ${currentLevel.objective.target} lines` : 
+                       'Clear all blocks from the grid!'}
+                   </p>
+                </div>
+                {currentLevel.hint && (
+                  <p className="text-xs text-muted-foreground italic font-medium px-4">{currentLevel.hint}</p>
+                )}
+              </div>
+              <Button 
+                className="w-full h-16 bg-primary text-primary-foreground text-xl font-black italic rounded-3xl shadow-xl hover:scale-105 active:scale-95 transition-all" 
+                onClick={() => setShowLevelIntro(false)}
+              >
+                START MISSION
+              </Button>
+           </Card>
         </div>
       )}
 

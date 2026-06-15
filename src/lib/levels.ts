@@ -10,6 +10,7 @@ export type Level = {
   description: string;
   objective: LevelObjective;
   startingGrid?: (number | null)[][];
+  hint?: string;
 }
 
 const EMPTY_GRID = () => Array.from({ length: 8 }, () => Array(8).fill(null));
@@ -24,28 +25,32 @@ export function getLevel(id: number): Level {
   
   let target = 0;
   let startingGrid: (number | null)[][] | undefined = undefined;
+  let hint = "";
 
   // Scaling logic
   if (type === 'score') {
-    target = 500 + (id * 150); // Level 1: 650, Level 10: 2000...
+    target = 500 + (id * 150);
+    hint = "Clear lines quickly to boost your score!";
   } else if (type === 'lines') {
-    target = 3 + Math.floor(id / 2); // Level 2: 4, Level 10: 8...
+    target = 3 + Math.floor(id / 2);
+    hint = "Focus on completing full rows or columns.";
   } else if (type === 'clear_grid') {
-    target = 0; // The goal is to clear the pre-filled grid
+    target = 0;
     const grid = EMPTY_GRID();
     
-    // Add obstacles based on level ID complexity
     if (id % 5 === 0) {
       // Cross pattern
       for(let i=0; i<8; i++) {
         grid[3][i] = 1; grid[4][i] = 1;
         grid[i][3] = 1; grid[i][4] = 1;
       }
+      hint = "Break the center cross to clear the grid!";
     } else if (id % 3 === 0) {
       // Pillars
       for(let i=0; i<8; i++) {
         grid[i][1] = 1; grid[i][6] = 1;
       }
+      hint = "Complete horizontal rows to destroy the pillars.";
     } else if (id % 2 === 0) {
       // Central cluster
       const size = Math.min(6, 2 + Math.floor(id / 10));
@@ -55,13 +60,15 @@ export function getLevel(id: number): Level {
           grid[r][c] = 1;
         }
       }
+      hint = "Chisel away at the central block from the edges.";
     } else {
-      // Random-ish but deterministic scattered dots
+      // Scattered
       for(let i=0; i < (10 + id); i++) {
         const r = (i * 7) % 8;
         const c = (i * 13) % 8;
         grid[r][c] = 1;
       }
+      hint = "Clear the scattered debris one line at a time.";
     }
     startingGrid = grid;
   }
@@ -77,12 +84,12 @@ export function getLevel(id: number): Level {
   return {
     id,
     title: title.toUpperCase(),
-    description: `Complete the ${type} protocol to advance.`,
+    description: `Complete the ${type.replace('_', ' ')} protocol.`,
     objective: { type, target },
-    startingGrid
+    startingGrid,
+    hint
   };
 }
 
-// Export a sample for UI generation (e.g., first 50 levels)
 export const INITIAL_LEVEL_COUNT = 50;
 export const LEVELS: Level[] = Array.from({ length: INITIAL_LEVEL_COUNT }, (_, i) => getLevel(i + 1));
