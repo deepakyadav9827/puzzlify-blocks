@@ -13,30 +13,26 @@ import {
   clearLines, 
   checkValidMoves 
 } from '@/lib/game-logic';
-import { LEVELS, Level } from '@/lib/levels';
+import { getLevel, Level, INITIAL_LEVEL_COUNT } from '@/lib/levels';
 import { BlockPiece } from '@/components/game/BlockPiece';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { 
   Trophy, 
   RefreshCw, 
-  Star, 
   Loader2, 
-  Sparkles, 
   Target,
   Hammer,
   Bomb,
   Zap,
-  Volume2,
-  VolumeX,
-  History,
   Blocks,
   Timer,
   LayoutGrid,
   Gamepad2,
   Lock,
   ChevronLeft,
-  CheckCircle2
+  CheckCircle2,
+  ScrollArea
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -345,7 +341,7 @@ export default function PuzzlifyBlocks() {
               <Blocks className="w-20 h-20 text-white" />
             </div>
           </div>
-          <h1 className="font-headline text-5xl font-black tracking-tighter text-white">
+          <h1 className="font-headline text-5xl font-black tracking-tighter text-white uppercase">
             PUZZLIFY <span className="text-primary italic">BLOCKS</span>
           </h1>
           <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Select Protocol</p>
@@ -374,7 +370,7 @@ export default function PuzzlifyBlocks() {
             </div>
             <div className="text-left">
               <h3 className="text-xl font-bold text-white">Adventure</h3>
-              <p className="text-xs text-muted-foreground">Level-based objectives</p>
+              <p className="text-xs text-muted-foreground">Procedural Infinite Path</p>
             </div>
           </Button>
         </div>
@@ -388,17 +384,20 @@ export default function PuzzlifyBlocks() {
   }
 
   if (view === 'level-select') {
+    // Generate some display levels. Since it's infinite, we show up to current + some buffer
+    const displayLevels = Array.from({ length: Math.max(INITIAL_LEVEL_COUNT, unlockedLevel + 10) }, (_, i) => getLevel(i + 1));
+    
     return (
       <div className="flex flex-col min-h-screen bg-background p-6">
         <div className="flex items-center gap-4 mb-8">
            <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-full bg-white/5 h-12 w-12 hover:bg-white/10">
              <ChevronLeft className="w-6 h-6" />
            </Button>
-           <h2 className="text-3xl font-black italic tracking-tighter">LEVEL ADVENTURE</h2>
+           <h2 className="text-3xl font-black italic tracking-tighter">INFINITE ADVENTURE</h2>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-[600px] mx-auto overflow-y-auto pb-12">
-          {LEVELS.map((lvl) => {
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-[800px] mx-auto overflow-y-auto pb-12 pr-2">
+          {displayLevels.map((lvl) => {
             const isLocked = lvl.id > unlockedLevel;
             return (
               <Button
@@ -406,8 +405,10 @@ export default function PuzzlifyBlocks() {
                 disabled={isLocked}
                 onClick={() => startLevel(lvl)}
                 className={cn(
-                  "h-40 rounded-[2.5rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300",
-                  isLocked ? "bg-white/[0.02] border-white/5 opacity-50" : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 active:scale-95 shadow-xl"
+                  "h-44 rounded-[2.5rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300 border",
+                  isLocked 
+                    ? "bg-white/[0.02] border-white/5 opacity-50 grayscale" 
+                    : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 active:scale-95 shadow-xl"
                 )}
               >
                 {isLocked ? (
@@ -415,9 +416,12 @@ export default function PuzzlifyBlocks() {
                 ) : (
                   <>
                     <span className="text-4xl font-black italic tracking-tighter opacity-10 absolute -right-2 -bottom-4">{lvl.id}</span>
-                    <h4 className="text-[10px] font-black tracking-widest uppercase opacity-40">Level</h4>
+                    <h4 className="text-[10px] font-black tracking-widest uppercase opacity-40">Protocol</h4>
                     <span className="text-5xl font-black italic text-primary">{lvl.id}</span>
-                    <p className="text-[9px] font-bold text-muted-foreground uppercase text-center px-2 leading-tight">{lvl.title}</p>
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase text-center px-4 leading-tight">{lvl.title}</p>
+                    <div className="mt-2 bg-secondary/10 px-2 py-0.5 rounded-full">
+                       <span className="text-[8px] font-black text-secondary tracking-widest">{lvl.objective.type.toUpperCase()}</span>
+                    </div>
                   </>
                 )}
               </Button>
@@ -441,7 +445,7 @@ export default function PuzzlifyBlocks() {
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <div className="flex flex-col">
-              <h1 className="font-headline text-lg font-black text-white leading-none">
+              <h1 className="font-headline text-lg font-black text-white leading-none uppercase">
                 {gameMode === 'unlimited' ? 'UNLIMITED' : `LEVEL ${currentLevel?.id}`}
               </h1>
               <p className="text-[9px] text-primary uppercase font-black tracking-widest mt-1">
@@ -550,7 +554,7 @@ export default function PuzzlifyBlocks() {
            </Button>
            <div className="w-px h-10 bg-white/10 mx-2" />
            <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={() => resetGameState(currentLevel || undefined)}>
-             <RefreshCw className="w-5 h-5 opacity-40" /><span className="text-[8px] font-black opacity-40">RETRY</span>
+             <RefreshCw className="w-5 h-5 opacity-40" /><span className="text-[8px] font-black opacity-40 uppercase">Retry</span>
            </Button>
         </div>
 
@@ -586,12 +590,17 @@ export default function PuzzlifyBlocks() {
            <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[3rem]">
               <div className="flex justify-center"><CheckCircle2 className="w-20 h-20 text-secondary animate-bounce" /></div>
               <div className="space-y-2">
-                <h2 className="text-4xl font-black italic tracking-tighter text-white">MISSION COMPLETE</h2>
+                <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">MISSION COMPLETE</h2>
                 <p className="text-xs text-muted-foreground font-bold tracking-widest uppercase">Protocol Fulfilled</p>
               </div>
               <Button 
                 className="w-full h-16 bg-secondary text-secondary-foreground text-xl font-black italic rounded-3xl shadow-2xl" 
-                onClick={() => setView('level-select')}
+                onClick={() => {
+                  if (currentLevel) {
+                    const nextLvl = getLevel(currentLevel.id + 1);
+                    startLevel(nextLvl);
+                  }
+                }}
               >
                 NEXT LEVEL
               </Button>
@@ -611,7 +620,7 @@ export default function PuzzlifyBlocks() {
               <div className="bg-white/5 p-6 rounded-[2rem]"><p className="text-[10px] uppercase font-black text-muted-foreground mb-2">Score</p><p className="font-headline text-3xl font-black text-secondary">{score.toLocaleString()}</p></div>
               <div className="bg-white/5 p-6 rounded-[2rem]"><p className="text-[10px] uppercase font-black text-muted-foreground mb-2">Best</p><p className="font-headline text-3xl font-black text-primary">{highScore.toLocaleString()}</p></div>
             </div>
-            <Button className="w-full h-20 bg-primary text-primary-foreground text-xl font-black italic rounded-3xl shadow-2xl" onClick={() => resetGameState(currentLevel || undefined)}>RE-INITIALIZE</Button>
+            <Button className="w-full h-20 bg-primary text-primary-foreground text-xl font-black italic rounded-3xl shadow-2xl uppercase" onClick={() => resetGameState(currentLevel || undefined)}>Re-Initialize</Button>
           </Card>
         </div>
       )}

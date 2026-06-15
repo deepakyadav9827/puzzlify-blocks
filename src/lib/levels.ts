@@ -12,80 +12,77 @@ export type Level = {
   startingGrid?: (number | null)[][];
 }
 
-const EMPTY_GRID = Array.from({ length: 8 }, () => Array(8).fill(null));
+const EMPTY_GRID = () => Array.from({ length: 8 }, () => Array(8).fill(null));
 
-export const LEVELS: Level[] = [
-  {
-    id: 1,
-    title: "The Beginning",
-    description: "Score 500 points to master the fundamentals.",
-    objective: { type: 'score', target: 500 }
-  },
-  {
-    id: 2,
-    title: "Line Breaker",
-    description: "Clear 5 lines to proceed.",
-    objective: { type: 'lines', target: 5 }
-  },
-  {
-    id: 3,
-    title: "The Wall",
-    description: "Clear the pre-filled middle wall.",
-    objective: { type: 'clear_grid', target: 0 },
-    startingGrid: EMPTY_GRID.map((row, r) => r === 3 ? row.map(() => 1) : [...row])
-  },
-  {
-    id: 4,
-    title: "High Octane",
-    description: "Reach 1200 points quickly.",
-    objective: { type: 'score', target: 1200 }
-  },
-  {
-    id: 5,
-    title: "The Core",
-    description: "Destroy the 4x4 central block cluster.",
-    objective: { type: 'clear_grid', target: 0 },
-    startingGrid: EMPTY_GRID.map((row, r) => 
-      row.map((cell, c) => (r >= 2 && r <= 5 && c >= 2 && c <= 5) ? 1 : null)
-    )
-  },
-  {
-    id: 6,
-    title: "Efficiency",
-    description: "Clear 12 lines using complex shapes.",
-    objective: { type: 'lines', target: 12 }
-  },
-  {
-    id: 7,
-    title: "The Pillars",
-    description: "Destroy the vertical column structures.",
-    objective: { type: 'clear_grid', target: 0 },
-    startingGrid: EMPTY_GRID.map((row, r) => 
-      row.map((cell, c) => (c === 1 || c === 6) ? 1 : null)
-    )
-  },
-  {
-    id: 8,
-    title: "Crossroads",
-    description: "Clear the plus-shaped formation.",
-    objective: { type: 'clear_grid', target: 0 },
-    startingGrid: EMPTY_GRID.map((row, r) => 
-      row.map((cell, c) => (r === 3 || r === 4 || c === 3 || c === 4) ? 1 : null)
-    )
-  },
-  {
-    id: 9,
-    title: "Master Puzzle",
-    description: "Reach 3000 points. Dynamic shuffles are active.",
-    objective: { type: 'score', target: 3000 }
-  },
-  {
-    id: 10,
-    title: "The Maze",
-    description: "Clear a complex scattered formation.",
-    objective: { type: 'clear_grid', target: 0 },
-    startingGrid: EMPTY_GRID.map((row, r) => 
-      row.map((cell, c) => (r + c) % 3 === 0 ? 1 : null)
-    )
+/**
+ * Generates a deterministic level based on its ID.
+ * Difficulty scales linearly with the ID.
+ */
+export function getLevel(id: number): Level {
+  const objectiveTypes: ('score' | 'lines' | 'clear_grid')[] = ['score', 'lines', 'clear_grid'];
+  const type = objectiveTypes[(id - 1) % objectiveTypes.length];
+  
+  let target = 0;
+  let startingGrid: (number | null)[][] | undefined = undefined;
+
+  // Scaling logic
+  if (type === 'score') {
+    target = 500 + (id * 150); // Level 1: 650, Level 10: 2000...
+  } else if (type === 'lines') {
+    target = 3 + Math.floor(id / 2); // Level 2: 4, Level 10: 8...
+  } else if (type === 'clear_grid') {
+    target = 0; // The goal is to clear the pre-filled grid
+    const grid = EMPTY_GRID();
+    
+    // Add obstacles based on level ID complexity
+    if (id % 5 === 0) {
+      // Cross pattern
+      for(let i=0; i<8; i++) {
+        grid[3][i] = 1; grid[4][i] = 1;
+        grid[i][3] = 1; grid[i][4] = 1;
+      }
+    } else if (id % 3 === 0) {
+      // Pillars
+      for(let i=0; i<8; i++) {
+        grid[i][1] = 1; grid[i][6] = 1;
+      }
+    } else if (id % 2 === 0) {
+      // Central cluster
+      const size = Math.min(6, 2 + Math.floor(id / 10));
+      const start = Math.floor((8 - size) / 2);
+      for(let r = start; r < start + size; r++) {
+        for(let c = start; c < start + size; c++) {
+          grid[r][c] = 1;
+        }
+      }
+    } else {
+      // Random-ish but deterministic scattered dots
+      for(let i=0; i < (10 + id); i++) {
+        const r = (i * 7) % 8;
+        const c = (i * 13) % 8;
+        grid[r][c] = 1;
+      }
+    }
+    startingGrid = grid;
   }
-];
+
+  const titles = [
+    "Origin", "Horizon", "Nebula", "Vortex", "Core", 
+    "Zenith", "Pulse", "Nova", "Abyss", "Titan",
+    "Prism", "Echo", "Flux", "Oasis", "Cyber"
+  ];
+  
+  const title = titles[(id - 1) % titles.length] + " " + (Math.floor((id - 1) / titles.length) + 1);
+
+  return {
+    id,
+    title: title.toUpperCase(),
+    description: `Complete the ${type} protocol to advance.`,
+    objective: { type, target },
+    startingGrid
+  };
+}
+
+// Export a sample for UI generation (e.g., first 50 levels)
+export const INITIAL_LEVEL_COUNT = 50;
+export const LEVELS: Level[] = Array.from({ length: INITIAL_LEVEL_COUNT }, (_, i) => getLevel(i + 1));
