@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -436,7 +435,7 @@ export default function PuzzlifyBlocks() {
             </div>
             <div className="text-left">
               <h3 className="text-xl font-bold text-white">Daily Architect</h3>
-              <p className="text-xs text-muted-foreground">AI-Generated Level</p>
+              <p className="text-xs text-muted-foreground">{isAiLoading ? 'Synthesizing...' : 'AI-Generated Level'}</p>
             </div>
           </Button>
         </div>
@@ -741,4 +740,3 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
-

@@ -25,8 +25,35 @@ const GenerateDailyChallengeLevelOutputSchema = z.object({
 });
 export type GenerateDailyChallengeLevelOutput = z.infer<typeof GenerateDailyChallengeLevelOutputSchema>;
 
+/**
+ * A fallback level used when the AI service is unavailable (e.g., missing API key).
+ */
+const FALLBACK_LEVEL: GenerateDailyChallengeLevelOutput = {
+  grid: [
+    [0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 1, 1, 0, 0, 1, 1, 0],
+    [0, 1, 1, 0, 0, 1, 1, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 1, 1, 1, 1, 0, 0],
+    [0, 1, 0, 0, 0, 0, 1, 0],
+    [0, 1, 1, 1, 1, 1, 1, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0],
+  ],
+  difficulty: 'medium',
+  challengeMessage: "AI Architect is offline, but the 'Digital Smile' protocol is ready for you!"
+};
+
 export async function generateDailyChallengeLevel(input: GenerateDailyChallengeLevelInput): Promise<GenerateDailyChallengeLevelOutput> {
-  return generateDailyChallengeLevelFlow(input);
+  try {
+    return await generateDailyChallengeLevelFlow(input);
+  } catch (error: any) {
+    console.warn("AI Generation failed (likely missing API key). Using fallback challenge.", error.message);
+    // Return a valid fallback instead of crashing the user experience
+    return {
+      ...FALLBACK_LEVEL,
+      difficulty: input.playerPerformance.difficultyPreference
+    };
+  }
 }
 
 const generateDailyChallengeLevelPrompt = ai.definePrompt({
