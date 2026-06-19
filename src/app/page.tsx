@@ -34,7 +34,9 @@ import {
   Play,
   Coins,
   Gift,
-  ArrowRight
+  ArrowRight,
+  TrendingUp,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -147,10 +149,8 @@ export default function PuzzlifyBlocks() {
     if (complete && !isLevelComplete) {
       setIsLevelComplete(true);
       
-      // Reward System for Levels
       const lvlId = currentLevel.id;
       
-      // Every 10 levels: 100 coins
       if (lvlId % 10 === 0) {
         setCoins(prev => prev + 100);
         toast({
@@ -159,7 +159,6 @@ export default function PuzzlifyBlocks() {
         });
       }
 
-      // Every 25 levels: 1 Hammer and 1 Shuffle
       if (lvlId % 25 === 0) {
         setPowerups(prev => ({
           ...prev,
@@ -370,62 +369,82 @@ export default function PuzzlifyBlocks() {
     checkLevelProgress(score, linesCleared, nextGrid);
   };
 
-  const RewardBanner = useMemo(() => {
-    if (gameMode === 'unlimited') {
-      const nextTarget = (Math.floor(score / 1000) + 1) * 1000;
-      return (
-        <div className="w-full flex items-center justify-between px-4 py-2 bg-primary/10 border-b border-primary/20 animate-in fade-in slide-in-from-top-1 duration-500">
-          <div className="flex items-center gap-2">
-            <Gift className="w-3.5 h-3.5 text-primary" />
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Next Reward</span>
+  // Redesigned Reward Ticker for the Home Screen
+  const RewardTicker = useMemo(() => {
+    const nextScoreTarget = (Math.floor(highScore / 1000) + 1) * 1000;
+    const nextCoinLevel = (Math.floor((unlockedLevel - 1) / 10) + 1) * 10;
+    const nextSpecialLevel = (Math.floor((unlockedLevel - 1) / 25) + 1) * 25;
+    
+    return (
+      <div className="w-full max-w-[400px] flex flex-col gap-2 p-4 rounded-[2rem] bg-white/[0.03] border border-white/5 shadow-inner overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="flex items-center gap-2 mb-1">
+          <Sparkles className="w-3 h-3 text-yellow-500" />
+          <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Next Bounties</span>
+        </div>
+        
+        <div className="flex items-center justify-between group">
+          <div className="flex items-center gap-3">
+             <div className="p-2 bg-primary/10 rounded-xl group-hover:bg-primary/20 transition-colors">
+               <Gamepad2 className="w-4 h-4 text-primary" />
+             </div>
+             <div className="flex flex-col">
+               <span className="text-[10px] font-black text-white italic">Score Reward</span>
+               <span className="text-[9px] font-bold text-muted-foreground uppercase">At {nextScoreTarget} pts</span>
+             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black text-white italic">5 COINS AT {nextTarget} SCORE</span>
-            <div className="w-16 h-1 bg-white/10 rounded-full overflow-hidden">
-              <div className="h-full bg-primary" style={{ width: `${(score % 1000) / 10}%` }} />
-            </div>
+          <div className="flex items-center gap-2 bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">
+            <Coins className="w-3 h-3 text-yellow-500" />
+            <span className="text-[10px] font-black text-primary">+5</span>
           </div>
         </div>
-      );
-    } else if (currentLevel) {
-      const nextCoinLevel = (Math.floor((currentLevel.id - 1) / 10) + 1) * 10;
-      const nextSpecialLevel = (Math.floor((currentLevel.id - 1) / 25) + 1) * 25;
-      
-      const isSpecialCloser = nextSpecialLevel <= nextCoinLevel + 10 && nextSpecialLevel >= currentLevel.id;
-      const targetLevel = isSpecialCloser ? nextSpecialLevel : nextCoinLevel;
-      const rewardText = isSpecialCloser ? "HAMMER & SHUFFLE" : "100 COINS";
 
-      return (
-        <div className="w-full flex items-center justify-between px-4 py-2 bg-secondary/10 border-b border-secondary/20 animate-in fade-in slide-in-from-top-1 duration-500">
-          <div className="flex items-center gap-2">
-            <Gift className="w-3.5 h-3.5 text-secondary" />
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Next Bounty</span>
+        <div className="h-px bg-white/5 w-full my-1" />
+
+        <div className="flex items-center justify-between group">
+          <div className="flex items-center gap-3">
+             <div className="p-2 bg-secondary/10 rounded-xl group-hover:bg-secondary/20 transition-colors">
+               <LayoutGrid className="w-4 h-4 text-secondary" />
+             </div>
+             <div className="flex flex-col">
+               <span className="text-[10px] font-black text-white italic">Level Bounty</span>
+               <span className="text-[9px] font-bold text-muted-foreground uppercase">At Level {nextCoinLevel}</span>
+             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black text-white italic">{rewardText} AT LVL {targetLevel}</span>
-            <div className="flex items-center gap-0.5">
-               {Array.from({ length: 5 }).map((_, i) => (
-                 <div key={i} className={cn("w-1.5 h-1.5 rounded-full", i < (currentLevel.id % 5) ? "bg-secondary" : "bg-white/10")} />
-               ))}
-            </div>
+          <div className="flex items-center gap-2 bg-secondary/10 px-3 py-1.5 rounded-full border border-secondary/20">
+            <Coins className="w-3 h-3 text-yellow-500" />
+            <span className="text-[10px] font-black text-secondary">+100</span>
           </div>
         </div>
-      );
-    }
-    return null;
-  }, [gameMode, score, currentLevel]);
 
-  const blocksRemaining = getRemainingBlocks(grid);
-  const totalStartingBlocks = currentLevel?.startingGrid?.flat().filter(c => c !== null).length || 1;
-  const clearGridProgress = currentLevel?.objective.type === 'clear_grid' 
-    ? Math.max(0, 100 - (blocksRemaining / totalStartingBlocks) * 100) 
-    : 0;
+        {nextSpecialLevel - unlockedLevel <= 5 && (
+           <>
+            <div className="h-px bg-white/5 w-full my-1" />
+            <div className="flex items-center justify-between group">
+              <div className="flex items-center gap-3">
+                 <div className="p-2 bg-accent/10 rounded-xl group-hover:bg-accent/20 transition-colors">
+                   <Gift className="w-4 h-4 text-accent" />
+                 </div>
+                 <div className="flex flex-col">
+                   <span className="text-[10px] font-black text-white italic">Supply Drop</span>
+                   <span className="text-[9px] font-bold text-muted-foreground uppercase">At Level {nextSpecialLevel}</span>
+                 </div>
+              </div>
+              <div className="flex items-center gap-2 bg-accent/10 px-3 py-1.5 rounded-full border border-accent/20">
+                <Hammer className="w-3 h-3 text-accent" />
+                <span className="text-[10px] font-black text-accent">+1 Drop</span>
+              </div>
+            </div>
+           </>
+        )}
+      </div>
+    );
+  }, [highScore, unlockedLevel]);
 
   if (!hasHydrated) return <div className="flex items-center justify-center min-h-screen bg-background"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>;
 
   if (view === 'menu') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-8">
+      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-8 overflow-y-auto">
         <div className="flex items-center gap-2 absolute top-8 right-8 bg-white/5 px-4 py-2 rounded-2xl border border-white/5">
            <Coins className="w-5 h-5 text-yellow-500" />
            <span className="font-headline text-lg font-black">{coins}</span>
@@ -443,6 +462,8 @@ export default function PuzzlifyBlocks() {
           <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Simulation Interface</p>
         </div>
 
+        {RewardTicker}
+
         <div className="grid grid-cols-1 gap-6 w-full max-w-[400px]">
           <Button 
             className="h-28 rounded-[2.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
@@ -453,7 +474,7 @@ export default function PuzzlifyBlocks() {
             </div>
             <div className="text-left">
               <h3 className="text-2xl font-bold text-white">Unlimited</h3>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest">High-score protocol</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">High-score protocol</p>
             </div>
           </Button>
 
@@ -466,12 +487,12 @@ export default function PuzzlifyBlocks() {
             </div>
             <div className="text-left">
               <h3 className="text-2xl font-bold text-white">Adventure</h3>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest">Infinite progression</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">Infinite progression</p>
             </div>
           </Button>
         </div>
 
-        <div className="flex items-center gap-8 opacity-40 mt-8">
+        <div className="flex items-center gap-8 opacity-40 mt-4">
            <div className="flex items-center gap-2"><Trophy className="w-4 h-4" /><span className="text-xs font-bold">{highScore}</span></div>
            <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4" /><span className="text-xs font-bold">{unlockedLevel - 1} Clear</span></div>
         </div>
@@ -551,8 +572,6 @@ export default function PuzzlifyBlocks() {
       isShaking && "shake"
     )}>
       
-      {RewardBanner}
-
       <div className="w-full max-w-[420px] mb-4 glass-panel p-4 rounded-3xl mt-4 mx-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -812,4 +831,3 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
-
