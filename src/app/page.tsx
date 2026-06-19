@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { 
   Grid, 
   Shape, 
@@ -30,9 +31,13 @@ import {
   Lock,
   ChevronLeft,
   CheckCircle2,
-  Play
+  Play,
+  Coins,
+  Gift,
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 
 type GameMode = 'unlimited' | 'level';
 type View = 'menu' | 'playing' | 'level-select';
@@ -57,11 +62,15 @@ export default function PuzzlifyBlocks() {
   const [isLevelComplete, setIsLevelComplete] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
   
+  // Economy and Persistent State
+  const [coins, setCoins] = useState(0);
   const [powerups, setPowerups] = useState({
     hammer: 3,
     bomb: 2,
     shuffle: 3
   });
+  const [lastScoreMilestone, setLastScoreMilestone] = useState(0);
+
   const [activePowerup, setActivePowerup] = useState<'hammer' | 'bomb' | null>(null);
 
   const [draggedShapeIndex, setDraggedShapeIndex] = useState<number | null>(null);
@@ -81,7 +90,20 @@ export default function PuzzlifyBlocks() {
     
     const savedUnlocked = localStorage.getItem('puzzlify-unlocked');
     if (savedUnlocked) setUnlockedLevel(parseInt(savedUnlocked));
+
+    const savedCoins = localStorage.getItem('puzzlify-coins');
+    if (savedCoins) setCoins(parseInt(savedCoins));
+
+    const savedPowerups = localStorage.getItem('puzzlify-powerups');
+    if (savedPowerups) setPowerups(JSON.parse(savedPowerups));
   }, []);
+
+  useEffect(() => {
+    if (hasHydrated) {
+      localStorage.setItem('puzzlify-coins', coins.toString());
+      localStorage.setItem('puzzlify-powerups', JSON.stringify(powerups));
+    }
+  }, [coins, powerups, hasHydrated]);
 
   useEffect(() => {
     if (score > highScore) {
@@ -89,6 +111,21 @@ export default function PuzzlifyBlocks() {
       localStorage.setItem('puzzlify-highscore', score.toString());
     }
   }, [score, highScore]);
+
+  // Unlimited Mode Score Rewards (5 Coins every 1000 points)
+  useEffect(() => {
+    if (gameMode === 'unlimited' && score >= lastScoreMilestone + 1000) {
+      const milestoneCount = Math.floor((score - lastScoreMilestone) / 1000);
+      if (milestoneCount > 0) {
+        setCoins(prev => prev + (milestoneCount * 5));
+        setLastScoreMilestone(score);
+        toast({
+          title: "Score Milestone!",
+          description: `You earned ${milestoneCount * 5} coins for reaching ${score} score!`,
+        });
+      }
+    }
+  }, [score, gameMode, lastScoreMilestone]);
 
   const getRemainingBlocks = useCallback((currentGrid: Grid) => {
     return currentGrid.flat().filter(cell => cell !== null).length;
@@ -107,8 +144,34 @@ export default function PuzzlifyBlocks() {
       if (remaining === 0) complete = true;
     }
 
-    if (complete) {
+    if (complete && !isLevelComplete) {
       setIsLevelComplete(true);
+      
+      // Reward System for Levels
+      const lvlId = currentLevel.id;
+      
+      // Every 10 levels: 100 coins
+      if (lvlId % 10 === 0) {
+        setCoins(prev => prev + 100);
+        toast({
+          title: "Major Milestone!",
+          description: `Level ${lvlId} complete! +100 Coins rewarded.`,
+        });
+      }
+
+      // Every 25 levels: 1 Hammer and 1 Shuffle
+      if (lvlId % 25 === 0) {
+        setPowerups(prev => ({
+          ...prev,
+          hammer: prev.hammer + 1,
+          shuffle: prev.shuffle + 1
+        }));
+        toast({
+          title: "Elite Drop!",
+          description: `Level ${lvlId} complete! +1 Hammer, +1 Shuffle rewarded.`,
+        });
+      }
+
       if (gameMode === 'level') {
         const nextUnlocked = currentLevel.id + 1;
         if (nextUnlocked > unlockedLevel) {
@@ -117,12 +180,13 @@ export default function PuzzlifyBlocks() {
         }
       }
     }
-  }, [gameMode, currentLevel, unlockedLevel, getRemainingBlocks]);
+  }, [gameMode, currentLevel, unlockedLevel, getRemainingBlocks, isLevelComplete]);
 
   const startUnlimited = () => {
     setGameMode('unlimited');
     setView('playing');
     resetGameState();
+    setLastScoreMilestone(0);
     setShowLevelIntro(false);
   };
 
@@ -306,6 +370,51 @@ export default function PuzzlifyBlocks() {
     checkLevelProgress(score, linesCleared, nextGrid);
   };
 
+  const RewardBanner = useMemo(() => {
+    if (gameMode === 'unlimited') {
+      const nextTarget = (Math.floor(score / 1000) + 1) * 1000;
+      return (
+        <div className="w-full flex items-center justify-between px-4 py-2 bg-primary/10 border-b border-primary/20 animate-in fade-in slide-in-from-top-1 duration-500">
+          <div className="flex items-center gap-2">
+            <Gift className="w-3.5 h-3.5 text-primary" />
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Next Reward</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-black text-white italic">5 COINS AT {nextTarget} SCORE</span>
+            <div className="w-16 h-1 bg-white/10 rounded-full overflow-hidden">
+              <div className="h-full bg-primary" style={{ width: `${(score % 1000) / 10}%` }} />
+            </div>
+          </div>
+        </div>
+      );
+    } else if (currentLevel) {
+      const nextCoinLevel = (Math.floor((currentLevel.id - 1) / 10) + 1) * 10;
+      const nextSpecialLevel = (Math.floor((currentLevel.id - 1) / 25) + 1) * 25;
+      
+      const isSpecialCloser = nextSpecialLevel <= nextCoinLevel + 10 && nextSpecialLevel >= currentLevel.id;
+      const targetLevel = isSpecialCloser ? nextSpecialLevel : nextCoinLevel;
+      const rewardText = isSpecialCloser ? "HAMMER & SHUFFLE" : "100 COINS";
+
+      return (
+        <div className="w-full flex items-center justify-between px-4 py-2 bg-secondary/10 border-b border-secondary/20 animate-in fade-in slide-in-from-top-1 duration-500">
+          <div className="flex items-center gap-2">
+            <Gift className="w-3.5 h-3.5 text-secondary" />
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Next Bounty</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-black text-white italic">{rewardText} AT LVL {targetLevel}</span>
+            <div className="flex items-center gap-0.5">
+               {Array.from({ length: 5 }).map((_, i) => (
+                 <div key={i} className={cn("w-1.5 h-1.5 rounded-full", i < (currentLevel.id % 5) ? "bg-secondary" : "bg-white/10")} />
+               ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  }, [gameMode, score, currentLevel]);
+
   const blocksRemaining = getRemainingBlocks(grid);
   const totalStartingBlocks = currentLevel?.startingGrid?.flat().filter(c => c !== null).length || 1;
   const clearGridProgress = currentLevel?.objective.type === 'clear_grid' 
@@ -317,6 +426,11 @@ export default function PuzzlifyBlocks() {
   if (view === 'menu') {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-8">
+        <div className="flex items-center gap-2 absolute top-8 right-8 bg-white/5 px-4 py-2 rounded-2xl border border-white/5">
+           <Coins className="w-5 h-5 text-yellow-500" />
+           <span className="font-headline text-lg font-black">{coins}</span>
+        </div>
+
         <div className="text-center space-y-4">
           <div className="flex justify-center mb-6">
             <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2.5rem] shadow-[0_0_50px_rgba(59,130,246,0.3)] animate-pulse">
@@ -370,16 +484,25 @@ export default function PuzzlifyBlocks() {
     
     return (
       <div className="flex flex-col min-h-screen bg-background p-6">
-        <div className="flex items-center gap-4 mb-8">
-           <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-full bg-white/5 h-12 w-12 hover:bg-white/10">
-             <ChevronLeft className="w-6 h-6" />
-           </Button>
-           <h2 className="text-3xl font-black italic tracking-tighter uppercase">Protocols</h2>
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-4">
+             <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-full bg-white/5 h-12 w-12 hover:bg-white/10">
+               <ChevronLeft className="w-6 h-6" />
+             </Button>
+             <h2 className="text-3xl font-black italic tracking-tighter uppercase">Protocols</h2>
+          </div>
+          <div className="flex items-center gap-2 bg-white/5 px-4 py-2 rounded-2xl border border-white/5">
+             <Coins className="w-4 h-4 text-yellow-500" />
+             <span className="font-headline text-md font-black">{coins}</span>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-[800px] mx-auto overflow-y-auto pb-12 pr-2">
           {displayLevels.map((lvl) => {
             const isLocked = lvl.id > unlockedLevel;
+            const isMilestone = lvl.id % 10 === 0;
+            const isElite = lvl.id % 25 === 0;
+
             return (
               <Button
                 key={lvl.id}
@@ -389,19 +512,28 @@ export default function PuzzlifyBlocks() {
                   "h-40 rounded-[2.5rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300 border",
                   isLocked 
                     ? "bg-white/[0.02] border-white/5 opacity-50 grayscale" 
-                    : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 active:scale-95 shadow-xl"
+                    : isElite 
+                      ? "bg-primary/10 border-primary/30 hover:bg-primary/20 hover:scale-105 shadow-[0_0_20px_rgba(59,130,246,0.2)]"
+                      : isMilestone
+                        ? "bg-secondary/10 border-secondary/30 hover:bg-secondary/20 hover:scale-105 shadow-[0_0_20px_rgba(34,197,94,0.2)]"
+                        : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 active:scale-95 shadow-xl"
                 )}
               >
                 {isLocked ? (
                   <Lock className="w-8 h-8 text-muted-foreground opacity-20" />
                 ) : (
                   <>
+                    {(isElite || isMilestone) && (
+                      <div className="absolute top-2 right-2 animate-bounce">
+                        <Gift className={cn("w-4 h-4", isElite ? "text-primary" : "text-secondary")} />
+                      </div>
+                    )}
                     <span className="text-4xl font-black italic tracking-tighter opacity-10 absolute -right-2 -bottom-4">{lvl.id}</span>
                     <h4 className="text-[10px] font-black tracking-widest uppercase opacity-40">Level</h4>
-                    <span className="text-5xl font-black italic text-primary">{lvl.id}</span>
+                    <span className={cn("text-5xl font-black italic", isElite ? "text-primary" : isMilestone ? "text-secondary" : "text-white")}>{lvl.id}</span>
                     <p className="text-[9px] font-bold text-muted-foreground uppercase text-center px-4 leading-tight">{lvl.title}</p>
-                    <div className="mt-2 bg-secondary/10 px-2 py-0.5 rounded-full">
-                       <span className="text-[8px] font-black text-secondary tracking-widest">{lvl.objective.type.replace('_', ' ').toUpperCase()}</span>
+                    <div className="mt-2 bg-white/5 px-2 py-0.5 rounded-full">
+                       <span className="text-[8px] font-black tracking-widest opacity-60">{lvl.objective.type.replace('_', ' ').toUpperCase()}</span>
                     </div>
                   </>
                 )}
@@ -415,11 +547,13 @@ export default function PuzzlifyBlocks() {
 
   return (
     <div className={cn(
-      "flex flex-col items-center min-h-screen p-4 bg-background text-foreground font-body overflow-hidden select-none touch-none",
+      "flex flex-col items-center min-h-screen bg-background text-foreground font-body overflow-hidden select-none touch-none",
       isShaking && "shake"
     )}>
       
-      <div className="w-full max-w-[420px] mb-4 glass-panel p-4 rounded-3xl mt-4">
+      {RewardBanner}
+
+      <div className="w-full max-w-[420px] mb-4 glass-panel p-4 rounded-3xl mt-4 mx-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => setView(gameMode === 'level' ? 'level-select' : 'menu')} className="rounded-xl bg-white/5">
@@ -429,9 +563,10 @@ export default function PuzzlifyBlocks() {
               <h1 className="font-headline text-lg font-black text-white leading-none uppercase">
                 {gameMode === 'unlimited' ? 'UNLIMITED' : `LEVEL ${currentLevel?.id}`}
               </h1>
-              <p className="text-[9px] text-primary uppercase font-black tracking-widest mt-1">
-                {gameMode === 'unlimited' ? 'Simulation Active' : currentLevel?.title}
-              </p>
+              <div className="flex items-center gap-2 mt-1">
+                <Coins className="w-3 h-3 text-yellow-500" />
+                <span className="text-[10px] font-black text-white">{coins}</span>
+              </div>
             </div>
           </div>
           
@@ -514,7 +649,7 @@ export default function PuzzlifyBlocks() {
         )}
       </div>
 
-      <div className="w-full max-w-[420px] mt-6 space-y-6">
+      <div className="w-full max-w-[420px] mt-6 space-y-6 px-4 pb-8">
         <div className="flex justify-around items-center px-4 py-2 glass-panel rounded-2xl border border-white/5">
            <Button 
             variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_20px_rgba(59,130,246,0.5)]")}
@@ -586,6 +721,14 @@ export default function PuzzlifyBlocks() {
                        'DECONSTRUCT ALL BLOCKS'}
                    </p>
                 </div>
+                {(currentLevel.id % 10 === 0 || currentLevel.id % 25 === 0) && (
+                  <div className="flex items-center justify-center gap-2 bg-yellow-500/10 py-2 rounded-xl border border-yellow-500/20">
+                    <Gift className="w-4 h-4 text-yellow-500" />
+                    <span className="text-[10px] font-black text-yellow-500 uppercase tracking-widest">
+                       Bounty Active: {currentLevel.id % 25 === 0 ? "Supply Drop" : "100 Coins"}
+                    </span>
+                  </div>
+                )}
                 {currentLevel.hint && (
                   <p className="text-xs text-muted-foreground italic font-medium px-4 leading-relaxed">{currentLevel.hint}</p>
                 )}
@@ -608,8 +751,35 @@ export default function PuzzlifyBlocks() {
                 <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">PROTOCOL FULFILLED</h2>
                 <p className="text-xs text-muted-foreground font-bold tracking-widest uppercase">Grid Cleared</p>
               </div>
+              
+              {currentLevel && (currentLevel.id % 10 === 0 || currentLevel.id % 25 === 0) && (
+                <div className="bg-white/5 p-6 rounded-[2rem] border border-yellow-500/30">
+                   <p className="text-[10px] uppercase font-black text-muted-foreground mb-3">Rewards Collected</p>
+                   <div className="flex items-center justify-center gap-6">
+                      {currentLevel.id % 10 === 0 && (
+                        <div className="flex flex-col items-center gap-1">
+                           <Coins className="w-8 h-8 text-yellow-500" />
+                           <span className="font-headline text-lg font-black">+100</span>
+                        </div>
+                      )}
+                      {currentLevel.id % 25 === 0 && (
+                        <>
+                          <div className="flex flex-col items-center gap-1">
+                             <Hammer className="w-8 h-8 text-primary" />
+                             <span className="font-headline text-lg font-black">+1</span>
+                          </div>
+                          <div className="flex flex-col items-center gap-1">
+                             <Zap className="w-8 h-8 text-yellow-400" />
+                             <span className="font-headline text-lg font-black">+1</span>
+                          </div>
+                        </>
+                      )}
+                   </div>
+                </div>
+              )}
+
               <Button 
-                className="w-full h-16 bg-secondary text-secondary-foreground text-xl font-black italic rounded-3xl shadow-2xl" 
+                className="w-full h-16 bg-secondary text-secondary-foreground text-xl font-black italic rounded-3xl shadow-2xl flex items-center justify-center gap-3" 
                 onClick={() => {
                   if (currentLevel) {
                     const nextLvl = getLevel(currentLevel.id + 1);
@@ -617,7 +787,7 @@ export default function PuzzlifyBlocks() {
                   }
                 }}
               >
-                NEXT MISSION
+                NEXT MISSION <ArrowRight className="w-6 h-6" />
               </Button>
            </Card>
         </div>
@@ -642,3 +812,4 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
+
