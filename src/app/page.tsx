@@ -25,7 +25,6 @@ import {
   Bomb,
   Zap,
   Blocks,
-  Timer,
   LayoutGrid,
   Gamepad2,
   Lock,
@@ -58,13 +57,10 @@ export default function PuzzlifyBlocks() {
   const [isLevelComplete, setIsLevelComplete] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
   
-  const SHUFFLE_INTERVAL = 20;
-  const [shuffleTimer, setShuffleTimer] = useState<number | null>(null);
-
   const [powerups, setPowerups] = useState({
     hammer: 3,
     bomb: 2,
-    shuffle: 1
+    shuffle: 3
   });
   const [activePowerup, setActivePowerup] = useState<'hammer' | 'bomb' | null>(null);
 
@@ -86,32 +82,6 @@ export default function PuzzlifyBlocks() {
     const savedUnlocked = localStorage.getItem('puzzlify-unlocked');
     if (savedUnlocked) setUnlockedLevel(parseInt(savedUnlocked));
   }, []);
-
-  useEffect(() => {
-    if (score >= 1000 && shuffleTimer === null && gameMode === 'unlimited') {
-      setShuffleTimer(SHUFFLE_INTERVAL);
-    }
-  }, [score, shuffleTimer, gameMode]);
-
-  useEffect(() => {
-    if (shuffleTimer === null || isGameOver || isLevelComplete || showLevelIntro) return;
-
-    const intervalId = setInterval(() => {
-      setShuffleTimer(prev => {
-        if (prev !== null && prev <= 1) return 0;
-        return prev !== null ? prev - 1 : null;
-      });
-    }, 1000);
-
-    return () => clearInterval(intervalId);
-  }, [shuffleTimer, isGameOver, isLevelComplete, showLevelIntro]);
-
-  useEffect(() => {
-    if (shuffleTimer === 0) {
-      setAvailableShapes(getRandomShapes());
-      setShuffleTimer(SHUFFLE_INTERVAL);
-    }
-  }, [shuffleTimer]);
 
   useEffect(() => {
     if (score > highScore) {
@@ -174,7 +144,6 @@ export default function PuzzlifyBlocks() {
     setStreak(0);
     setIsGameOver(false);
     setIsLevelComplete(false);
-    setShuffleTimer(null);
     setActivePowerup(null);
   };
 
@@ -195,13 +164,12 @@ export default function PuzzlifyBlocks() {
     if (activeShapes.length === 0) {
       const fresh = getRandomShapes();
       setAvailableShapes(fresh);
-      if (shuffleTimer !== null) setShuffleTimer(SHUFFLE_INTERVAL);
       if (!checkValidMoves(currentGrid, fresh)) setIsGameOver(true);
     } else {
       setAvailableShapes(newShapes);
       if (!checkValidMoves(currentGrid, newShapes)) setIsGameOver(true);
     }
-  }, [shuffleTimer]);
+  }, []);
 
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
@@ -315,7 +283,6 @@ export default function PuzzlifyBlocks() {
     if (powerups.shuffle <= 0) return;
     setAvailableShapes(getRandomShapes());
     setPowerups(prev => ({ ...prev, shuffle: prev.shuffle - 1 }));
-    if (shuffleTimer !== null) setShuffleTimer(SHUFFLE_INTERVAL);
   };
 
   const handleCellClick = (r: number, c: number) => {
@@ -503,18 +470,6 @@ export default function PuzzlifyBlocks() {
           </div>
         )}
       </div>
-
-      {shuffleTimer !== null && (
-        <div className="w-full max-w-[420px] mb-4 flex items-center justify-between px-6 py-2 glass-panel rounded-2xl border border-primary/20">
-           <div className="flex items-center gap-2">
-             <Timer className={cn("w-4 h-4", shuffleTimer <= 5 ? "text-destructive animate-pulse" : "text-primary")} />
-             <span className="text-[10px] font-black uppercase tracking-widest">System Shuffle</span>
-           </div>
-           <span className={cn("font-headline font-black text-lg w-6 text-right", shuffleTimer <= 5 && "text-destructive animate-bounce")}>
-             {shuffleTimer}
-           </span>
-        </div>
-      )}
 
       <div className="relative">
         <div 
