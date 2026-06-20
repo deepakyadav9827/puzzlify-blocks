@@ -11,8 +11,8 @@ interface BlockPieceProps {
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
-  // Fixed size for selection area to prevent fragmentation
-  const size = isDragging ? 38 : 30; 
+  // Use a strictly fixed size for rendering the pieces to avoid rounding fragmentation
+  const UNIT_SIZE = isDragging ? 38 : 30; 
 
   return (
     <div
@@ -21,8 +21,8 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
         !isDragging && "hover:scale-110"
       )}
       style={{
-        width: `${shape.width * size}px`,
-        height: `${shape.height * size}px`,
+        width: `${shape.width * UNIT_SIZE}px`,
+        height: `${shape.height * UNIT_SIZE}px`,
         touchAction: 'none'
       }}
     >
@@ -31,13 +31,14 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
           key={i}
           className="absolute"
           style={{
-            top: `${r * size}px`,
-            left: `${c * size}px`,
-            width: `${size}px`,
-            height: `${size}px`,
+            top: `${r * UNIT_SIZE}px`,
+            left: `${c * UNIT_SIZE}px`,
+            width: `${UNIT_SIZE}px`,
+            height: `${UNIT_SIZE}px`,
+            padding: '1px' // Internal padding to create the gap effect while keeping external size fixed
           }}
         >
-          <div className={cn("block-unit", shape.color || "primary")} />
+          <div className={cn("block-unit primary w-full h-full relative z-10", shape.color)} />
         </div>
       ))}
     </div>
