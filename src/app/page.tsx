@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -107,7 +106,6 @@ export default function PuzzlifyBlocks() {
     if (savedPowerups) {
       setPowerups(JSON.parse(savedPowerups));
     } else {
-      // First time initialization
       localStorage.setItem('puzzlify-powerups', JSON.stringify({
         hammer: 3,
         bomb: 1,
@@ -360,6 +358,19 @@ export default function PuzzlifyBlocks() {
       window.removeEventListener('pointerup', handlePointerUp);
     };
   }, [draggedShapeIndex, handlePointerMove, handlePointerUp]);
+
+  // Predictive line completion highlight
+  const previewCompletedLines = useMemo(() => {
+    if (draggedShapeIndex === null || !hoverCell) return { rows: [], cols: [] };
+    const shape = availableShapes[draggedShapeIndex];
+    if (!shape) return { rows: [], cols: [] };
+
+    if (canPlaceShape(grid, shape, hoverCell.r, hoverCell.c)) {
+      const tempGrid = placeShape(grid, shape, hoverCell.r, hoverCell.c);
+      return findCompletedLines(tempGrid);
+    }
+    return { rows: [], cols: [] };
+  }, [grid, draggedShapeIndex, availableShapes, hoverCell]);
 
   const useShuffle = () => {
     if (powerups.shuffle <= 0) {
@@ -724,6 +735,8 @@ export default function PuzzlifyBlocks() {
         >
           {grid.map((row, r) => row.map((cell, c) => {
             const isClearing = clearingLines.rows.includes(r) || clearingLines.cols.includes(c);
+            const isPreviewing = previewCompletedLines.rows.includes(r) || previewCompletedLines.cols.includes(c);
+            
             let ghostType: 'valid' | 'invalid' | null = null;
             
             if (draggedShapeIndex !== null && hoverCell) {
@@ -742,6 +755,7 @@ export default function PuzzlifyBlocks() {
                 className={cn(
                   "grid-cell w-full h-full rounded-md relative cursor-pointer", 
                   isClearing && "animate-line-burst z-20",
+                  isPreviewing && !isClearing && "line-preview-highlight",
                   activePowerup && "hover:bg-white/10"
                 )}
               >
@@ -934,4 +948,3 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
-
