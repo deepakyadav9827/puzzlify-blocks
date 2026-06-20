@@ -35,8 +35,7 @@ import {
   Gift,
   ArrowRight,
   Sparkles,
-  ShoppingBag,
-  Plus
+  ShoppingBag
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -45,7 +44,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 
 type GameMode = 'unlimited' | 'level';
@@ -69,7 +67,6 @@ export default function PuzzlifyBlocks() {
   const [isLevelComplete, setIsLevelComplete] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
   
-  // Economy and Persistent State
   const [coins, setCoins] = useState(0);
   const [powerups, setPowerups] = useState({
     hammer: 3,
@@ -128,7 +125,6 @@ export default function PuzzlifyBlocks() {
     }
   }, [score, highScore]);
 
-  // Unlimited Mode Score Rewards (5 Coins every 1000 points)
   useEffect(() => {
     if (gameMode === 'unlimited' && score >= lastScoreMilestone + 1000) {
       const milestoneCount = Math.floor((score - lastScoreMilestone) / 1000);
@@ -184,10 +180,6 @@ export default function PuzzlifyBlocks() {
       
       if (lvlId % 10 === 0) {
         setCoins(prev => prev + 100);
-        toast({
-          title: "Major Milestone!",
-          description: `Level ${lvlId} complete! +100 Coins rewarded.`,
-        });
       }
 
       if (lvlId % 25 === 0) {
@@ -196,10 +188,6 @@ export default function PuzzlifyBlocks() {
           hammer: prev.hammer + 1,
           shuffle: prev.shuffle + 1
         }));
-        toast({
-          title: "Elite Drop!",
-          description: `Level ${lvlId} complete! +1 Hammer, +1 Shuffle rewarded.`,
-        });
       }
 
       if (gameMode === 'level') {
@@ -359,7 +347,6 @@ export default function PuzzlifyBlocks() {
     };
   }, [draggedShapeIndex, handlePointerMove, handlePointerUp]);
 
-  // Predictive line completion highlight
   const previewCompletedLines = useMemo(() => {
     if (draggedShapeIndex === null || !hoverCell) return { rows: [], cols: [] };
     const shape = availableShapes[draggedShapeIndex];
@@ -404,7 +391,7 @@ export default function PuzzlifyBlocks() {
 
   const ShopUI = useMemo(() => (
     <Dialog open={isShopOpen} onOpenChange={setIsShopOpen}>
-      <DialogContent className="bg-background/95 backdrop-blur-3xl border-white/10 rounded-[3rem] p-8 sm:max-w-[450px]">
+      <DialogContent className="bg-background/95 backdrop-blur-3xl border-white/10 rounded-[2.5rem] p-8 sm:max-w-[450px]">
         <DialogHeader>
           <DialogTitle className="text-4xl font-black italic text-center uppercase tracking-tighter mb-4">
             SUPPLY <span className="text-primary">SHOP</span>
@@ -544,7 +531,7 @@ export default function PuzzlifyBlocks() {
 
         <div className="text-center space-y-4">
           <div className="flex justify-center mb-6">
-            <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2.5rem] shadow-[0_0_50px_rgba(59,130,246,0.3)] animate-pulse">
+            <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2rem] shadow-[0_0_50px_rgba(59,130,246,0.3)] animate-pulse">
               <Blocks className="w-20 h-20 text-white" />
             </div>
           </div>
@@ -558,7 +545,7 @@ export default function PuzzlifyBlocks() {
 
         <div className="grid grid-cols-1 gap-6 w-full max-w-[400px]">
           <Button 
-            className="h-28 rounded-[2.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
+            className="h-28 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
             onClick={startUnlimited}
           >
             <div className="bg-primary/10 p-5 rounded-2xl group-hover:bg-primary/20 transition-colors">
@@ -571,7 +558,7 @@ export default function PuzzlifyBlocks() {
           </Button>
 
           <Button 
-            className="h-28 rounded-[2.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
+            className="h-28 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
             onClick={() => setView('level-select')}
           >
             <div className="bg-secondary/10 p-5 rounded-2xl group-hover:bg-secondary/20 transition-colors">
@@ -628,7 +615,7 @@ export default function PuzzlifyBlocks() {
                 disabled={isLocked}
                 onClick={() => startLevel(lvl)}
                 className={cn(
-                  "h-40 rounded-[2.5rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300 border",
+                  "h-40 rounded-[2rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300 border",
                   isLocked 
                     ? "bg-white/[0.02] border-white/5 opacity-50 grayscale" 
                     : isElite 
@@ -730,7 +717,7 @@ export default function PuzzlifyBlocks() {
       <div className="relative">
         <div 
           ref={gridRef}
-          className="grid grid-cols-8 grid-rows-8 gap-1.5 p-3 glass-panel rounded-[2.5rem] border border-white/5 shadow-2xl relative overflow-hidden"
+          className="grid grid-cols-8 grid-rows-8 gap-1.5 p-3 glass-panel rounded-[2rem] border border-white/5 shadow-2xl relative overflow-hidden"
           style={{ width: 'min(90vw, 400px)', height: 'min(90vw, 400px)' }}
         >
           {grid.map((row, r) => row.map((cell, c) => {
@@ -753,13 +740,13 @@ export default function PuzzlifyBlocks() {
                 key={`${r}-${c}`}
                 onClick={() => handleCellClick(r, c)}
                 className={cn(
-                  "grid-cell w-full h-full rounded-md relative cursor-pointer", 
+                  "grid-cell w-full h-full relative cursor-pointer", 
                   isClearing && "animate-line-burst z-20",
                   isPreviewing && !isClearing && "line-preview-highlight",
                   activePowerup && "hover:bg-white/10"
                 )}
               >
-                {cell !== null && !isClearing && <div className="absolute inset-0 block-unit m-0.5 animate-in fade-in zoom-in duration-300 neon-glow" />}
+                {cell !== null && !isClearing && <div className="absolute inset-0 block-unit m-0.5 animate-in fade-in zoom-in duration-300 neon-glow primary" />}
                 {ghostType === 'valid' && <div className="absolute inset-0 block-ghost-valid m-0.5" />}
                 {ghostType === 'invalid' && <div className="absolute inset-0 block-ghost-invalid m-0.5" />}
               </div>
@@ -836,7 +823,7 @@ export default function PuzzlifyBlocks() {
 
       {showLevelIntro && currentLevel && (
         <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-300">
-           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.05] glass-panel text-center space-y-8 rounded-[3rem] shadow-2xl">
+           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.05] glass-panel text-center space-y-8 rounded-[2.5rem] shadow-2xl">
               <div className="flex justify-center">
                  <div className="bg-primary/20 p-6 rounded-full relative">
                     {currentLevel.objective.type === 'clear_grid' ? <Target className="w-12 h-12 text-primary" /> : <Play className="w-12 h-12 text-primary" />}
@@ -856,14 +843,6 @@ export default function PuzzlifyBlocks() {
                        'DECONSTRUCT ALL BLOCKS'}
                    </p>
                 </div>
-                {(currentLevel.id % 10 === 0 || currentLevel.id % 25 === 0) && (
-                  <div className="flex items-center justify-center gap-2 bg-yellow-500/10 py-2 rounded-xl border border-yellow-500/20">
-                    <Gift className="w-4 h-4 text-yellow-500" />
-                    <span className="text-[10px] font-black text-yellow-500 uppercase tracking-widest">
-                       Bounty Active: {currentLevel.id % 25 === 0 ? "Supply Drop" : "100 Coins"}
-                    </span>
-                  </div>
-                )}
                 {currentLevel.hint && (
                   <p className="text-xs text-muted-foreground italic font-medium px-4 leading-relaxed">{currentLevel.hint}</p>
                 )}
@@ -880,7 +859,7 @@ export default function PuzzlifyBlocks() {
 
       {isLevelComplete && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in zoom-in duration-500">
-           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[3rem]">
+           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[2.5rem]">
               <div className="flex justify-center"><CheckCircle2 className="w-20 h-20 text-secondary animate-bounce" /></div>
               <div className="space-y-2">
                 <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">PROTOCOL FULFILLED</h2>
@@ -930,7 +909,7 @@ export default function PuzzlifyBlocks() {
 
       {isGameOver && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in fade-in duration-700">
-          <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-10 rounded-[3rem]">
+          <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-10 rounded-[2.5rem]">
             <div className="flex justify-center"><Target className="w-16 h-16 text-primary" /></div>
             <div className="space-y-3">
               <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">Game Over</h2>
