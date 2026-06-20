@@ -230,16 +230,19 @@ export default function PuzzlifyBlocks() {
     if (activeShapes.length === 0) {
       const fresh = getRandomShapes();
       setAvailableShapes(fresh);
-      if (!checkValidMoves(currentGrid, fresh)) setIsGameOver(true);
+      if (!fresh.some(s => checkValidMoves(currentGrid, [s]))) setIsGameOver(true);
     } else {
       setAvailableShapes(newShapes);
-      if (!checkValidMoves(currentGrid, newShapes)) setIsGameOver(true);
+      if (!newShapes.some(s => s ? checkValidMoves(currentGrid, [s]) : false)) {
+        if (activeShapes.length > 0) setIsGameOver(true);
+      }
     }
   }, []);
 
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
+      // Center the drag offset based on the piece size
       setDragOffset({
         x: e.clientX - rect.left,
         y: e.clientY - rect.top
@@ -261,6 +264,7 @@ export default function PuzzlifyBlocks() {
       const relativeX = e.clientX - rect.left - 12;
       const relativeY = e.clientY - rect.top - 12;
 
+      // Adjust r,c calculation to be more precise with drag offset
       const r = Math.round((relativeY - dragOffset.y) / cellSize);
       const c = Math.round((relativeX - dragOffset.x) / cellSize);
 
@@ -713,7 +717,7 @@ export default function PuzzlifyBlocks() {
       <div className="relative">
         <div 
           ref={gridRef}
-          className="grid grid-cols-8 grid-rows-8 gap-1.5 p-3 glass-panel rounded-[2rem] border border-white/5 shadow-2xl relative overflow-hidden"
+          className="grid grid-cols-8 grid-rows-8 gap-1 p-2 glass-panel rounded-[2rem] border border-white/5 shadow-2xl relative overflow-hidden"
           style={{ width: 'min(90vw, 400px)', height: 'min(90vw, 400px)' }}
         >
           {grid.map((row, r) => row.map((cell, c) => {
@@ -735,15 +739,15 @@ export default function PuzzlifyBlocks() {
                 key={`${r}-${c}`}
                 onClick={() => handleCellClick(r, c)}
                 className={cn(
-                  "grid-cell w-full h-full relative cursor-pointer", 
+                  "grid-cell relative cursor-pointer", 
                   isClearing && "animate-line-burst z-20",
                   isPreviewing && !isClearing && "line-preview-highlight",
                   activePowerup && "hover:bg-white/10"
                 )}
               >
-                {cell !== null && !isClearing && <div className="absolute inset-0 block-unit m-0.5 animate-in fade-in zoom-in duration-300 neon-glow primary" />}
-                {ghostType === 'valid' && <div className="absolute inset-0 block-ghost-valid m-0.5" />}
-                {ghostType === 'invalid' && <div className="absolute inset-0 block-ghost-invalid m-0.5" />}
+                {cell !== null && !isClearing && <div className="block-unit primary animate-in fade-in zoom-in duration-300" />}
+                {ghostType === 'valid' && <div className="block-ghost-valid absolute inset-[2px]" />}
+                {ghostType === 'invalid' && <div className="block-ghost-invalid absolute inset-[2px]" />}
               </div>
             );
           }))}
@@ -755,7 +759,7 @@ export default function PuzzlifyBlocks() {
         )}
       </div>
 
-      <div className="w-full max-w-[420px] mt-6 space-y-6 px-4 pb-8">
+      <div className="w-full max-w-[420px] mt-6 space-y-4 px-4 pb-8">
         <div className="flex justify-around items-center px-4 py-2 glass-panel rounded-2xl border border-white/5 relative">
            <Button 
             variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_20px_rgba(59,130,246,0.5)]")}
@@ -789,12 +793,12 @@ export default function PuzzlifyBlocks() {
            </Button>
         </div>
 
-        <div className="flex justify-around items-center h-[140px] glass-panel rounded-[2rem] border border-white/5 p-4">
+        <div className="flex justify-around items-center h-[160px] glass-panel rounded-[2rem] border border-white/5 p-4 overflow-hidden">
           {availableShapes.map((shape, i) => (
-            <div key={i} className="flex items-center justify-center w-1/3 min-h-[100px] relative">
+            <div key={i} className="flex items-center justify-center w-1/3 min-h-[120px] relative">
               {shape ? (
                 <div 
-                  className={cn("transition-all duration-200", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 scale-100")}
+                  className={cn("transition-all duration-200 transform-gpu", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 scale-100")}
                   onPointerDown={(e) => handlePointerDown(i, e)}
                 >
                   <BlockPiece shape={shape} index={i} />
@@ -810,7 +814,7 @@ export default function PuzzlifyBlocks() {
       {draggedShapeIndex !== null && availableShapes[draggedShapeIndex] && (
         <div 
           className="fixed pointer-events-none z-[999] opacity-95 scale-110"
-          style={{ transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, left: 0, top: 0, shadow: '0 10px 30px rgba(0,0,0,0.5)', willChange: 'transform' }}
+          style={{ transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, left: 0, top: 0, willChange: 'transform' }}
         >
           <BlockPiece shape={availableShapes[draggedShapeIndex]!} index={-1} isDragging />
         </div>

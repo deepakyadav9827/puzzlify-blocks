@@ -11,8 +11,8 @@ interface BlockPieceProps {
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
-  // Balanced size for selection area and dragging
-  const size = isDragging ? 42 : 34; 
+  // Fixed size for selection area to prevent fragmentation
+  const size = isDragging ? 38 : 30; 
 
   return (
     <div
@@ -29,15 +29,16 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
       {shape.blocks.map(([r, c], i) => (
         <div
           key={i}
-          className={cn("absolute block-unit", shape.color || "primary")}
+          className="absolute"
           style={{
             top: `${r * size}px`,
             left: `${c * size}px`,
-            width: `${size - 2}px`,
-            height: `${size - 2}px`,
-            margin: "1px",
+            width: `${size}px`,
+            height: `${size}px`,
           }}
-        />
+        >
+          <div className={cn("block-unit", shape.color || "primary")} />
+        </div>
       ))}
     </div>
   );
