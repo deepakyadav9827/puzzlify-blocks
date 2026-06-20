@@ -104,7 +104,6 @@ export default function PuzzlifyBlocks() {
     if (savedPowerups) {
       setPowerups(JSON.parse(savedPowerups));
     } else {
-      // First time gifts
       setPowerups({ hammer: 3, bomb: 1, shuffle: 2 });
     }
   }, []);
@@ -123,7 +122,6 @@ export default function PuzzlifyBlocks() {
     }
   }, [score, highScore]);
 
-  // Handle Combo display timeout (Fixed 2 second duration)
   useEffect(() => {
     if (showCombo > 0) {
       const timer = setTimeout(() => {
@@ -133,7 +131,6 @@ export default function PuzzlifyBlocks() {
     }
   }, [showCombo]);
 
-  // Rewards logic
   useEffect(() => {
     if (gameMode === 'unlimited' && score >= lastScoreMilestone + 1000) {
       const milestoneCount = Math.floor((score - lastScoreMilestone) / 1000);
@@ -183,10 +180,7 @@ export default function PuzzlifyBlocks() {
       setIsLevelComplete(true);
       const lvlId = currentLevel.id;
       
-      // Every 10 level reward: 100 coins
       if (lvlId % 10 === 0) setCoins(prev => prev + 100);
-      
-      // Every 25 level reward: 1 hammer and 1 shuffle
       if (lvlId % 25 === 0) {
         setPowerups(prev => ({
           ...prev,
@@ -206,6 +200,7 @@ export default function PuzzlifyBlocks() {
   const startUnlimited = () => {
     setGameMode('unlimited');
     setView('playing');
+    setCurrentLevel(null); // Fix: Clear level state so retry starts empty
     resetGameState();
     setLastScoreMilestone(0);
     setShowLevelIntro(false);

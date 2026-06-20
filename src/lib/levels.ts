@@ -19,6 +19,7 @@ const EMPTY_GRID = () => Array.from({ length: 8 }, () => Array(8).fill(null));
 /**
  * Generates a structured level based on its ID.
  * Difficulty scales with the ID, focusing on symmetrical and tactical patterns.
+ * Removing random debris to provide a "Level 9" style structured puzzle experience.
  */
 export function getLevel(id: number): Level {
   const objectiveTypes: ('score' | 'lines' | 'clear_grid')[] = ['score', 'lines', 'clear_grid'];
@@ -38,50 +39,53 @@ export function getLevel(id: number): Level {
     target = 0;
     const grid = EMPTY_GRID();
     
-    // Structured Tactical Patterns (Replacing random debris)
-    if (id % 6 === 0) {
-      // The Fortress (Hollow square frame)
-      for(let i=1; i<7; i++) {
-        grid[1][i] = 1; grid[6][i] = 1;
-        grid[i][1] = 1; grid[i][6] = 1;
+    // Structured Tactical Patterns (Replacing random debris with clean geometric logic)
+    const patternType = id % 5;
+
+    if (patternType === 0) {
+      // The Pillars (Clean vertical structures)
+      for(let r = 0; r < 8; r++) {
+        grid[r][1] = 1;
+        grid[r][2] = 1;
+        grid[r][5] = 1;
+        grid[r][6] = 1;
       }
-      hint = "Break the perimeter to collapse the center.";
-    } else if (id % 5 === 0) {
-      // The Grand Cross (2x2 center lines)
-      for(let i=0; i<8; i++) {
-        grid[3][i] = 1; grid[4][i] = 1;
-        grid[i][3] = 1; grid[i][4] = 1;
+      hint = "Symmetrical pillars require horizontal precision.";
+    } else if (patternType === 1) {
+      // The Fortress (Clean square frame)
+      for(let i = 1; i < 7; i++) {
+        grid[1][i] = 1;
+        grid[6][i] = 1;
+        grid[i][1] = 1;
+        grid[i][6] = 1;
       }
-      hint = "Target the intersection to clear the most blocks.";
-    } else if (id % 4 === 0) {
-      // Diamond Core
-      const centers = [3, 4];
-      centers.forEach(r => centers.forEach(c => grid[r][c] = 1));
+      hint = "Break the perimeter to collapse the frame.";
+    } else if (patternType === 2) {
+      // The Grand Cross (2x2 center intersection)
+      for(let i = 0; i < 8; i++) {
+        grid[3][i] = 1;
+        grid[4][i] = 1;
+        grid[i][3] = 1;
+        grid[i][4] = 1;
+      }
+      hint = "Target the center intersection to clear the most blocks.";
+    } else if (patternType === 3) {
+      // Striations (Clean horizontal layers)
+      for(let c = 0; c < 8; c++) {
+        grid[1][c] = 1;
+        grid[3][c] = 1;
+        grid[5][c] = 1;
+      }
+      hint = "Horizontal striations demand vertical planning.";
+    } else {
+      // Diamond Core (Symmetrical center mass)
+      const center = [3, 4];
+      center.forEach(r => center.forEach(c => grid[r][c] = 1));
       grid[2][3] = 1; grid[2][4] = 1;
       grid[5][3] = 1; grid[5][4] = 1;
       grid[3][2] = 1; grid[4][2] = 1;
       grid[3][5] = 1; grid[4][5] = 1;
-      hint = "The core is dense. Deconstruct it from the outside in.";
-    } else if (id % 3 === 0) {
-      // Dual Pillars (The "Level 9" style logic)
-      for(let i=0; i<8; i++) {
-        grid[i][1] = 1; grid[i][2] = 1;
-        grid[i][5] = 1; grid[i][6] = 1;
-      }
-      hint = "Symmetrical pillars require horizontal precision.";
-    } else if (id % 2 === 0) {
-      // Horizontal Striations
-      for(let i=0; i<8; i++) {
-        grid[1][i] = 1;
-        grid[3][i] = 1;
-        grid[5][i] = 1;
-      }
-      hint = "The horizontal layers are thin but wide.";
-    } else {
-      // Checkerboard Corners
-      const pos = [0, 1, 6, 7];
-      pos.forEach(r => pos.forEach(c => grid[r][c] = 1));
-      hint = "The corners are occupied. Work toward the edges.";
+      hint = "Focus on the dense diamond core.";
     }
     startingGrid = grid;
   }

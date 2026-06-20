@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -11,8 +12,8 @@ interface BlockPieceProps {
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
-  // Balanced size for grid alignment and piece visibility
-  const UNIT_SIZE = isDragging ? 38 : 34; 
+  // Balanced size to match grid cell proportions (~45px cell - gap/padding)
+  const UNIT_SIZE = isDragging ? 44 : 40; 
 
   return (
     <div
@@ -35,7 +36,7 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
             left: `${c * UNIT_SIZE}px`,
             width: `${UNIT_SIZE}px`,
             height: `${UNIT_SIZE}px`,
-            padding: '2px' // Balanced padding for 3D units gap
+            padding: '2px' 
           }}
         >
           <div className={cn(
