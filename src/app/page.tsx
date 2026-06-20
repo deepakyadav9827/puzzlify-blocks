@@ -35,11 +35,19 @@ import {
   Coins,
   Gift,
   ArrowRight,
-  TrendingUp,
-  Sparkles
+  Sparkles,
+  ShoppingBag,
+  Plus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 type GameMode = 'unlimited' | 'level';
 type View = 'menu' | 'playing' | 'level-select';
@@ -58,8 +66,6 @@ export default function PuzzlifyBlocks() {
   const [highScore, setHighScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [level, setLevel] = useState(1);
-  const [xp, setXp] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
   const [isLevelComplete, setIsLevelComplete] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
@@ -68,10 +74,11 @@ export default function PuzzlifyBlocks() {
   const [coins, setCoins] = useState(0);
   const [powerups, setPowerups] = useState({
     hammer: 3,
-    bomb: 2,
-    shuffle: 3
+    bomb: 1,
+    shuffle: 2
   });
   const [lastScoreMilestone, setLastScoreMilestone] = useState(0);
+  const [isShopOpen, setIsShopOpen] = useState(false);
 
   const [activePowerup, setActivePowerup] = useState<'hammer' | 'bomb' | null>(null);
 
@@ -97,7 +104,16 @@ export default function PuzzlifyBlocks() {
     if (savedCoins) setCoins(parseInt(savedCoins));
 
     const savedPowerups = localStorage.getItem('puzzlify-powerups');
-    if (savedPowerups) setPowerups(JSON.parse(savedPowerups));
+    if (savedPowerups) {
+      setPowerups(JSON.parse(savedPowerups));
+    } else {
+      // First time initialization
+      localStorage.setItem('puzzlify-powerups', JSON.stringify({
+        hammer: 3,
+        bomb: 1,
+        shuffle: 2
+      }));
+    }
   }, []);
 
   useEffect(() => {
@@ -128,6 +144,23 @@ export default function PuzzlifyBlocks() {
       }
     }
   }, [score, gameMode, lastScoreMilestone]);
+
+  const buyPowerup = (type: 'hammer' | 'bomb' | 'shuffle', price: number) => {
+    if (coins < price) {
+      toast({
+        variant: "destructive",
+        title: "Insufficient Coins",
+        description: `You need ${price - coins} more coins for this supply!`,
+      });
+      return;
+    }
+    setCoins(prev => prev - price);
+    setPowerups(prev => ({ ...prev, [type]: prev[type] + 1 }));
+    toast({
+      title: "Supply Purchased!",
+      description: `Successfully added 1 ${type} to your inventory.`,
+    });
+  };
 
   const getRemainingBlocks = useCallback((currentGrid: Grid) => {
     return currentGrid.flat().filter(cell => cell !== null).length;
@@ -210,24 +243,12 @@ export default function PuzzlifyBlocks() {
     setActivePowerup(null);
   };
 
-  const addXp = useCallback((amount: number) => {
-    setXp(prevXp => {
-      const nextXp = prevXp + amount;
-      const threshold = level * 1000;
-      if (nextXp >= threshold) {
-        setLevel(l => l + 1);
-        return nextXp - threshold;
-      }
-      return nextXp;
-    });
-  }, [level]);
-
   const refreshPiecesIfNeeded = useCallback((newShapes: (Shape | null)[], currentGrid: Grid) => {
     const activeShapes = newShapes.filter(s => s !== null);
     if (activeShapes.length === 0) {
       const fresh = getRandomShapes();
       setAvailableShapes(fresh);
-      if (!checkValidMoves(currentGrid, fresh)) setIsGameOver(true);
+      if (!fresh || !checkValidMoves(currentGrid, fresh)) setIsGameOver(true);
     } else {
       setAvailableShapes(newShapes);
       if (!checkValidMoves(currentGrid, newShapes)) setIsGameOver(true);
@@ -299,7 +320,6 @@ export default function PuzzlifyBlocks() {
             
             setScore(finalScore);
             setLinesCleared(finalLines);
-            addXp(points + linePoints);
             setCombo(prev => prev + 1);
             setStreak(prev => prev + 1);
             
@@ -313,7 +333,6 @@ export default function PuzzlifyBlocks() {
           setGrid(nextGrid);
           const finalScore = score + points;
           setScore(finalScore);
-          addXp(points);
           setCombo(0);
           setStreak(0);
           
@@ -329,7 +348,7 @@ export default function PuzzlifyBlocks() {
     setDraggedShapeIndex(null);
     setHoverCell(null);
     gridRectRef.current = null;
-  }, [draggedShapeIndex, availableShapes, hoverCell, grid, score, linesCleared, combo, streak, refreshPiecesIfNeeded, addXp, checkLevelProgress]);
+  }, [draggedShapeIndex, availableShapes, hoverCell, grid, score, linesCleared, combo, streak, refreshPiecesIfNeeded, checkLevelProgress]);
 
   useEffect(() => {
     if (draggedShapeIndex !== null) {
@@ -343,7 +362,10 @@ export default function PuzzlifyBlocks() {
   }, [draggedShapeIndex, handlePointerMove, handlePointerUp]);
 
   const useShuffle = () => {
-    if (powerups.shuffle <= 0) return;
+    if (powerups.shuffle <= 0) {
+      setIsShopOpen(true);
+      return;
+    }
     setAvailableShapes(getRandomShapes());
     setPowerups(prev => ({ ...prev, shuffle: prev.shuffle - 1 }));
   };
@@ -369,7 +391,61 @@ export default function PuzzlifyBlocks() {
     checkLevelProgress(score, linesCleared, nextGrid);
   };
 
-  // Redesigned Reward Ticker for the Home Screen
+  const ShopUI = useMemo(() => (
+    <Dialog open={isShopOpen} onOpenChange={setIsShopOpen}>
+      <DialogContent className="bg-background/95 backdrop-blur-3xl border-white/10 rounded-[3rem] p-8 sm:max-w-[450px]">
+        <DialogHeader>
+          <DialogTitle className="text-4xl font-black italic text-center uppercase tracking-tighter mb-4">
+            SUPPLY <span className="text-primary">SHOP</span>
+          </DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between bg-white/5 p-6 rounded-3xl border border-white/5">
+             <div className="flex items-center gap-4">
+                <div className="bg-primary/20 p-3 rounded-2xl"><Hammer className="w-8 h-8 text-primary" /></div>
+                <div>
+                  <h4 className="font-bold text-white uppercase text-sm">Hammer</h4>
+                  <p className="text-[10px] text-muted-foreground">Clear 1 Unit</p>
+                </div>
+             </div>
+             <Button onClick={() => buyPowerup('hammer', 100)} className="bg-white/10 hover:bg-white/20 rounded-2xl px-6 gap-2 border border-white/10">
+                <Coins className="w-4 h-4 text-yellow-500" />
+                <span className="font-black">100</span>
+             </Button>
+          </div>
+
+          <div className="flex items-center justify-between bg-white/5 p-6 rounded-3xl border border-white/5">
+             <div className="flex items-center gap-4">
+                <div className="bg-yellow-500/20 p-3 rounded-2xl"><Zap className="w-8 h-8 text-yellow-500" /></div>
+                <div>
+                  <h4 className="font-bold text-white uppercase text-sm">Shuffle</h4>
+                  <p className="text-[10px] text-muted-foreground">New Pieces</p>
+                </div>
+             </div>
+             <Button onClick={() => buyPowerup('shuffle', 150)} className="bg-white/10 hover:bg-white/20 rounded-2xl px-6 gap-2 border border-white/10">
+                <Coins className="w-4 h-4 text-yellow-500" />
+                <span className="font-black">150</span>
+             </Button>
+          </div>
+
+          <div className="flex items-center justify-between bg-white/5 p-6 rounded-3xl border border-white/5">
+             <div className="flex items-center gap-4">
+                <div className="bg-accent/20 p-3 rounded-2xl"><Bomb className="w-8 h-8 text-accent" /></div>
+                <div>
+                  <h4 className="font-bold text-white uppercase text-sm">Bomb</h4>
+                  <p className="text-[10px] text-muted-foreground">Clear 3x3 Area</p>
+                </div>
+             </div>
+             <Button onClick={() => buyPowerup('bomb', 250)} className="bg-white/10 hover:bg-white/20 rounded-2xl px-6 gap-2 border border-white/10">
+                <Coins className="w-4 h-4 text-yellow-500" />
+                <span className="font-black">250</span>
+             </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  ), [isShopOpen]);
+
   const RewardTicker = useMemo(() => {
     const nextScoreTarget = (Math.floor(highScore / 1000) + 1) * 1000;
     const nextCoinLevel = (Math.floor((unlockedLevel - 1) / 10) + 1) * 10;
@@ -416,7 +492,7 @@ export default function PuzzlifyBlocks() {
           </div>
         </div>
 
-        {nextSpecialLevel - unlockedLevel <= 5 && (
+        {(nextSpecialLevel - unlockedLevel <= 5 || unlockedLevel < nextSpecialLevel) && (
            <>
             <div className="h-px bg-white/5 w-full my-1" />
             <div className="flex items-center justify-between group">
@@ -445,9 +521,14 @@ export default function PuzzlifyBlocks() {
   if (view === 'menu') {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-8 overflow-y-auto">
-        <div className="flex items-center gap-2 absolute top-8 right-8 bg-white/5 px-4 py-2 rounded-2xl border border-white/5">
-           <Coins className="w-5 h-5 text-yellow-500" />
-           <span className="font-headline text-lg font-black">{coins}</span>
+        <div className="flex items-center gap-4 absolute top-8 right-8">
+           <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 hover:bg-white/10 rounded-2xl h-12 w-12 p-0 border border-white/5">
+             <ShoppingBag className="w-6 h-6 text-primary" />
+           </Button>
+           <div className="flex items-center gap-2 bg-white/5 px-4 py-2 h-12 rounded-2xl border border-white/5">
+              <Coins className="w-5 h-5 text-yellow-500" />
+              <span className="font-headline text-lg font-black">{coins}</span>
+           </div>
         </div>
 
         <div className="text-center space-y-4">
@@ -496,6 +577,7 @@ export default function PuzzlifyBlocks() {
            <div className="flex items-center gap-2"><Trophy className="w-4 h-4" /><span className="text-xs font-bold">{highScore}</span></div>
            <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4" /><span className="text-xs font-bold">{unlockedLevel - 1} Clear</span></div>
         </div>
+        {ShopUI}
       </div>
     );
   }
@@ -512,9 +594,14 @@ export default function PuzzlifyBlocks() {
              </Button>
              <h2 className="text-3xl font-black italic tracking-tighter uppercase">Protocols</h2>
           </div>
-          <div className="flex items-center gap-2 bg-white/5 px-4 py-2 rounded-2xl border border-white/5">
-             <Coins className="w-4 h-4 text-yellow-500" />
-             <span className="font-headline text-md font-black">{coins}</span>
+          <div className="flex items-center gap-4">
+             <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 hover:bg-white/10 rounded-2xl h-10 w-10 p-0 border border-white/5">
+                <ShoppingBag className="w-5 h-5 text-primary" />
+             </Button>
+             <div className="flex items-center gap-2 bg-white/5 px-4 py-2 rounded-2xl border border-white/5">
+                <Coins className="w-4 h-4 text-yellow-500" />
+                <span className="font-headline text-md font-black">{coins}</span>
+             </div>
           </div>
         </div>
 
@@ -562,9 +649,13 @@ export default function PuzzlifyBlocks() {
             );
           })}
         </div>
+        {ShopUI}
       </div>
     );
   }
+
+  const blocksRemaining = currentLevel?.objective.type === 'clear_grid' ? getRemainingBlocks(grid) : 0;
+  const clearGridProgress = currentLevel?.objective.type === 'clear_grid' ? Math.max(0, 100 - (blocksRemaining * 5)) : 0;
 
   return (
     <div className={cn(
@@ -669,23 +760,34 @@ export default function PuzzlifyBlocks() {
       </div>
 
       <div className="w-full max-w-[420px] mt-6 space-y-6 px-4 pb-8">
-        <div className="flex justify-around items-center px-4 py-2 glass-panel rounded-2xl border border-white/5">
+        <div className="flex justify-around items-center px-4 py-2 glass-panel rounded-2xl border border-white/5 relative">
            <Button 
             variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_20px_rgba(59,130,246,0.5)]")}
-            onClick={() => setActivePowerup(activePowerup === 'hammer' ? null : 'hammer')} disabled={powerups.hammer <= 0}
+            onClick={() => {
+              if (powerups.hammer <= 0) setIsShopOpen(true);
+              else setActivePowerup(activePowerup === 'hammer' ? null : 'hammer');
+            }}
            >
              <Hammer className="w-5 h-5" /><span className="text-[8px] font-black">{powerups.hammer}</span>
            </Button>
            <Button 
             variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'bomb' && "bg-accent text-white scale-110 shadow-[0_0_20px_rgba(244,63,94,0.5)]")}
-            onClick={() => setActivePowerup(activePowerup === 'bomb' ? null : 'bomb')} disabled={powerups.bomb <= 0}
+            onClick={() => {
+              if (powerups.bomb <= 0) setIsShopOpen(true);
+              else setActivePowerup(activePowerup === 'bomb' ? null : 'bomb');
+            }}
            >
              <Bomb className="w-5 h-5" /><span className="text-[8px] font-black">{powerups.bomb}</span>
            </Button>
-           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={useShuffle} disabled={powerups.shuffle <= 0}>
-             <Zap className="w-5 h-5 text-yellow-400" /><span className="text-[8px] font-black">{powerups.shuffle}</span>
+           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={useShuffle}>
+             <Zap className={cn("w-5 h-5", powerups.shuffle > 0 ? "text-yellow-400" : "text-muted-foreground")} />
+             <span className="text-[8px] font-black">{powerups.shuffle}</span>
            </Button>
            <div className="w-px h-10 bg-white/10 mx-2" />
+           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={() => setIsShopOpen(true)}>
+              <ShoppingBag className="w-5 h-5 text-primary" />
+              <span className="text-[8px] font-black uppercase">Store</span>
+           </Button>
            <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={() => resetGameState(currentLevel || undefined)}>
              <RefreshCw className="w-5 h-5 opacity-40" /><span className="text-[8px] font-black opacity-40 uppercase">Retry</span>
            </Button>
@@ -828,6 +930,8 @@ export default function PuzzlifyBlocks() {
           </Card>
         </div>
       )}
+      {ShopUI}
     </div>
   );
 }
+
