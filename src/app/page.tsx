@@ -62,8 +62,7 @@ export default function PuzzlifyBlocks() {
   const [linesCleared, setLinesCleared] = useState(0);
   const [highScore, setHighScore] = useState(0);
   const [combo, setCombo] = useState(0);
-  const [showCombo, setShowCombo] = useState(0); // For timed combo indicator
-  const [streak, setStreak] = useState(0);
+  const [showCombo, setShowCombo] = useState(0); 
   const [isGameOver, setIsGameOver] = useState(false);
   const [isLevelComplete, setIsLevelComplete] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
@@ -103,6 +102,9 @@ export default function PuzzlifyBlocks() {
     const savedPowerups = localStorage.getItem('puzzlify-powerups');
     if (savedPowerups) {
       setPowerups(JSON.parse(savedPowerups));
+    } else {
+      // First time gifts
+      setPowerups({ hammer: 3, bomb: 1, shuffle: 2 });
     }
   }, []);
 
@@ -120,7 +122,7 @@ export default function PuzzlifyBlocks() {
     }
   }, [score, highScore]);
 
-  // Handle Combo display timeout
+  // Handle Combo display timeout (Fixed 2 second duration)
   useEffect(() => {
     if (showCombo > 0) {
       const timer = setTimeout(() => {
@@ -130,6 +132,7 @@ export default function PuzzlifyBlocks() {
     }
   }, [showCombo]);
 
+  // Rewards logic
   useEffect(() => {
     if (gameMode === 'unlimited' && score >= lastScoreMilestone + 1000) {
       const milestoneCount = Math.floor((score - lastScoreMilestone) / 1000);
@@ -178,7 +181,11 @@ export default function PuzzlifyBlocks() {
     if (complete && !isLevelComplete) {
       setIsLevelComplete(true);
       const lvlId = currentLevel.id;
+      
+      // Every 10 level reward: 100 coins
       if (lvlId % 10 === 0) setCoins(prev => prev + 100);
+      
+      // Every 25 level reward: 1 hammer and 1 shuffle
       if (lvlId % 25 === 0) {
         setPowerups(prev => ({
           ...prev,
@@ -219,7 +226,6 @@ export default function PuzzlifyBlocks() {
     setLinesCleared(0);
     setCombo(0);
     setShowCombo(0);
-    setStreak(0);
     setIsGameOver(false);
     setIsLevelComplete(false);
     setActivePowerup(null);
@@ -446,7 +452,7 @@ export default function PuzzlifyBlocks() {
     const nextSpecialLevel = (Math.floor((unlockedLevel - 1) / 25) + 1) * 25;
     
     return (
-      <div className="w-full max-w-[400px] flex flex-col gap-2 p-4 rounded-[2rem] bg-white/[0.03] border border-white/5 shadow-inner overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="w-full max-w-[400px] flex flex-col gap-2 p-4 rounded-[2rem] bg-white/[0.03] border border-white/5 shadow-inner overflow-hidden">
         <div className="flex items-center gap-2 mb-1">
           <Sparkles className="w-3 h-3 text-yellow-500" />
           <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Next Bounties</span>
@@ -454,7 +460,7 @@ export default function PuzzlifyBlocks() {
         
         <div className="flex items-center justify-between group">
           <div className="flex items-center gap-3">
-             <div className="p-2 bg-primary/10 rounded-xl group-hover:bg-primary/20 transition-colors">
+             <div className="p-2 bg-primary/10 rounded-xl">
                <Gamepad2 className="w-4 h-4 text-primary" />
              </div>
              <div className="flex flex-col">
@@ -472,7 +478,7 @@ export default function PuzzlifyBlocks() {
 
         <div className="flex items-center justify-between group">
           <div className="flex items-center gap-3">
-             <div className="p-2 bg-secondary/10 rounded-xl group-hover:bg-secondary/20 transition-colors">
+             <div className="p-2 bg-secondary/10 rounded-xl">
                <LayoutGrid className="w-4 h-4 text-secondary" />
              </div>
              <div className="flex flex-col">
@@ -490,7 +496,7 @@ export default function PuzzlifyBlocks() {
 
         <div className="flex items-center justify-between group">
           <div className="flex items-center gap-3">
-             <div className="p-2 bg-accent/10 rounded-xl group-hover:bg-accent/20 transition-colors">
+             <div className="p-2 bg-accent/10 rounded-xl">
                <Gift className="w-4 h-4 text-accent" />
              </div>
              <div className="flex flex-col">
@@ -524,7 +530,7 @@ export default function PuzzlifyBlocks() {
 
         <div className="text-center space-y-4">
           <div className="flex justify-center mb-6">
-            <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2rem] shadow-[0_0_50px_rgba(59,130,246,0.3)] animate-pulse">
+            <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2rem] shadow-[0_0_50px_rgba(59,130,246,0.3)]">
               <Blocks className="w-20 h-20 text-white" />
             </div>
           </div>
@@ -755,9 +761,9 @@ export default function PuzzlifyBlocks() {
            </Button>
         </div>
 
-        <div className="flex justify-around items-center h-[160px] glass-panel rounded-[2rem] border border-white/5 p-4 overflow-hidden">
+        <div className="flex justify-around items-center h-[180px] glass-panel rounded-[2rem] border border-white/5 p-4 overflow-hidden relative">
           {availableShapes.map((shape, i) => (
-            <div key={i} className="flex items-center justify-center w-1/3 min-h-[120px] relative">
+            <div key={i} className="flex items-center justify-center w-1/3 min-h-[140px] relative">
               {shape ? (
                 <div 
                   className={cn("transition-all duration-200 transform-gpu", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 scale-100")}

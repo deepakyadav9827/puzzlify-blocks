@@ -11,14 +11,14 @@ interface BlockPieceProps {
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
-  // Use a strictly fixed size for rendering the pieces to avoid rounding fragmentation
-  const UNIT_SIZE = isDragging ? 38 : 30; 
+  // Balanced size for grid alignment and piece visibility
+  const UNIT_SIZE = isDragging ? 38 : 34; 
 
   return (
     <div
       className={cn(
-        "relative transition-transform duration-200 cursor-grab active:cursor-grabbing",
-        !isDragging && "hover:scale-110"
+        "relative transition-all duration-200 cursor-grab active:cursor-grabbing",
+        !isDragging && "hover:scale-105 active:scale-95"
       )}
       style={{
         width: `${shape.width * UNIT_SIZE}px`,
@@ -35,10 +35,13 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
             left: `${c * UNIT_SIZE}px`,
             width: `${UNIT_SIZE}px`,
             height: `${UNIT_SIZE}px`,
-            padding: '1px' // Internal padding to create the gap effect while keeping external size fixed
+            padding: '2px' // Balanced padding for 3D units gap
           }}
         >
-          <div className={cn("block-unit primary w-full h-full relative z-10", shape.color)} />
+          <div className={cn(
+            "block-unit w-full h-full", 
+            shape.color || 'primary'
+          )} />
         </div>
       ))}
     </div>
