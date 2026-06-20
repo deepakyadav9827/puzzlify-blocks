@@ -177,11 +177,7 @@ export default function PuzzlifyBlocks() {
       setIsLevelComplete(true);
       
       const lvlId = currentLevel.id;
-      
-      if (lvlId % 10 === 0) {
-        setCoins(prev => prev + 100);
-      }
-
+      if (lvlId % 10 === 0) setCoins(prev => prev + 100);
       if (lvlId % 25 === 0) {
         setPowerups(prev => ({
           ...prev,
@@ -234,7 +230,7 @@ export default function PuzzlifyBlocks() {
     if (activeShapes.length === 0) {
       const fresh = getRandomShapes();
       setAvailableShapes(fresh);
-      if (!fresh || !checkValidMoves(currentGrid, fresh)) setIsGameOver(true);
+      if (!checkValidMoves(currentGrid, fresh)) setIsGameOver(true);
     } else {
       setAvailableShapes(newShapes);
       if (!checkValidMoves(currentGrid, newShapes)) setIsGameOver(true);
@@ -653,7 +649,7 @@ export default function PuzzlifyBlocks() {
   }
 
   const blocksRemaining = currentLevel?.objective.type === 'clear_grid' ? getRemainingBlocks(grid) : 0;
-  const clearGridProgress = currentLevel?.objective.type === 'clear_grid' ? Math.max(0, 100 - (blocksRemaining * 5)) : 0;
+  const clearGridProgress = currentLevel?.objective.type === 'clear_grid' ? Math.max(0, 100 - (blocksRemaining * 2)) : 0;
 
   return (
     <div className={cn(
@@ -725,7 +721,6 @@ export default function PuzzlifyBlocks() {
             const isPreviewing = previewCompletedLines.rows.includes(r) || previewCompletedLines.cols.includes(c);
             
             let ghostType: 'valid' | 'invalid' | null = null;
-            
             if (draggedShapeIndex !== null && hoverCell) {
               const shape = availableShapes[draggedShapeIndex];
               if (shape) {
@@ -815,7 +810,7 @@ export default function PuzzlifyBlocks() {
       {draggedShapeIndex !== null && availableShapes[draggedShapeIndex] && (
         <div 
           className="fixed pointer-events-none z-[999] opacity-95 scale-110"
-          style={{ transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, left: 0, top: 0, willChange: 'transform' }}
+          style={{ transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, left: 0, top: 0, shadow: '0 10px 30px rgba(0,0,0,0.5)', willChange: 'transform' }}
         >
           <BlockPiece shape={availableShapes[draggedShapeIndex]!} index={-1} isDragging />
         </div>

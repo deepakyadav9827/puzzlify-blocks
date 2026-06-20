@@ -11,13 +11,14 @@ interface BlockPieceProps {
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
-  const size = 30; 
+  // Balanced size for selection area and dragging
+  const size = isDragging ? 42 : 34; 
 
   return (
     <div
       className={cn(
         "relative transition-transform duration-200 cursor-grab active:cursor-grabbing",
-        !isDragging && "hover:scale-105"
+        !isDragging && "hover:scale-110"
       )}
       style={{
         width: `${shape.width * size}px`,
@@ -32,9 +33,9 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
           style={{
             top: `${r * size}px`,
             left: `${c * size}px`,
-            width: `${size - 4}px`,
-            height: `${size - 4}px`,
-            margin: "2px",
+            width: `${size - 2}px`,
+            height: `${size - 2}px`,
+            margin: "1px",
           }}
         />
       ))}
