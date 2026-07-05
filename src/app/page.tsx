@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -117,6 +118,7 @@ export default function PuzzlifyBlocks() {
     }
   }, [score, highScore]);
 
+  // Combo timeout fix: only show for 2 seconds
   useEffect(() => {
     if (showCombo > 0) {
       const timer = setTimeout(() => {
@@ -200,14 +202,12 @@ export default function PuzzlifyBlocks() {
     setCurrentLevel(lvl);
     setGameMode('level');
     setView('playing');
-    resetGameState(lvl);
+    resetGameState(); // Adventure mode starts with empty grid now
     setShowLevelIntro(true);
   };
 
-  const resetGameState = (lvl?: Level) => {
-    const initialGrid = createEmptyGrid();
-    
-    setGrid(initialGrid);
+  const resetGameState = () => {
+    setGrid(createEmptyGrid());
     setAvailableShapes(getRandomShapes());
     setScore(0);
     setLinesCleared(0);
@@ -235,6 +235,7 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
+      // Increased offset for better visibility on mobile
       setDragOffset({
         x: (e.clientX - rect.left) * 2.0,
         y: (e.clientY - rect.top) * 2.0 + 120
@@ -248,6 +249,7 @@ export default function PuzzlifyBlocks() {
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
 
+    // Screen boundary clamping
     const clampedX = Math.max(0, Math.min(e.clientX, window.innerWidth));
     const clampedY = Math.max(0, Math.min(e.clientY, window.innerHeight));
 
@@ -723,7 +725,7 @@ export default function PuzzlifyBlocks() {
               <ShoppingBag className="w-4 h-4 text-primary" />
               <span className="text-[7px] font-black uppercase">Shop</span>
            </Button>
-           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => resetGameState(currentLevel || undefined)}>
+           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => resetGameState()}>
              <RefreshCw className="w-4 h-4 opacity-40" />
            </Button>
         </div>
@@ -812,7 +814,7 @@ export default function PuzzlifyBlocks() {
               <div className="bg-white/5 p-4 rounded-xl"><p className="text-[9px] uppercase font-black text-muted-foreground">Score</p><p className="font-headline text-2xl font-black text-secondary">{score}</p></div>
               <div className="bg-white/5 p-4 rounded-xl"><p className="text-[9px] uppercase font-black text-muted-foreground">Best</p><p className="font-headline text-2xl font-black text-primary">{highScore}</p></div>
             </div>
-            <Button className="w-full h-16 bg-primary text-primary-foreground text-lg font-black italic rounded-2xl shadow-2xl uppercase" onClick={() => resetGameState(currentLevel || undefined)}>Retry</Button>
+            <Button className="w-full h-16 bg-primary text-primary-foreground text-lg font-black italic rounded-2xl shadow-2xl uppercase" onClick={() => resetGameState()}>Retry</Button>
           </Card>
         </div>
       )}

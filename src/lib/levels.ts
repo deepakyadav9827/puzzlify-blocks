@@ -9,16 +9,12 @@ export type Level = {
   title: string;
   description: string;
   objective: LevelObjective;
-  startingGrid?: (number | null)[][];
   hint?: string;
-  isDaily?: boolean;
 }
-
-const EMPTY_GRID = () => Array.from({ length: 8 }, () => Array(8).fill(null));
 
 /**
  * Generates a structured level based on its ID.
- * Difficulty scales with the ID, focusing on score and line clearing targets.
+ * Focuses strictly on Score and Line clearing targets as requested.
  */
 export function getLevel(id: number): Level {
   const objectiveTypes: ('score' | 'lines')[] = ['score', 'lines'];
@@ -32,7 +28,7 @@ export function getLevel(id: number): Level {
     hint = "Combo multipliers are key to hitting high scores!";
   } else {
     // type === 'lines'
-    target = 5 + Math.floor(id / 1.2);
+    target = 5 + Math.floor(id / 1.5);
     hint = "Prioritize completing lines over placing large blocks.";
   }
 
