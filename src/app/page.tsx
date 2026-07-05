@@ -127,7 +127,7 @@ export default function PuzzlifyBlocks() {
     const savedLastClaim = localStorage.getItem('puzzlify-last-claim');
     if (savedLastClaim) setLastClaimTime(parseInt(savedLastClaim));
 
-    const timer = setInterval(() => setCurrentTime(Date.now()), 60000);
+    const timer = setInterval(() => setCurrentTime(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -571,7 +571,7 @@ export default function PuzzlifyBlocks() {
         </button>
 
         <Dialog open={isDailyRewardsOpen} onOpenChange={setIsDailyRewardsOpen}>
-          <DialogContent className="bg-background/95 backdrop-blur-3xl border-white/10 rounded-[2rem] p-6 sm:max-w-[440px]">
+          <DialogContent className="bg-background/95 backdrop-blur-3xl border-white/10 rounded-[2rem] p-6 sm:max-w-[440px] max-h-[85vh] overflow-y-auto scrollbar-hide">
             <DialogHeader>
               <DialogTitle className="text-3xl font-black italic text-center uppercase tracking-tighter mb-2">
                 DAILY <span className="text-primary">REWARDS</span>
@@ -588,60 +588,63 @@ export default function PuzzlifyBlocks() {
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col gap-4">
-                <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-hide pr-2">
-                  {DAILY_REWARDS.map((reward, i) => {
-                    const isClaimed = i < claimCount;
-                    const isAvailable = i === claimCount && canClaim;
-                    const isLocked = i > claimCount || (i === claimCount && !canClaim);
+              <div className="flex flex-col gap-3">
+                {DAILY_REWARDS.map((reward, i) => {
+                  const isClaimed = i < claimCount;
+                  const isAvailable = i === claimCount && canClaim;
+                  const isLocked = i > claimCount || (i === claimCount && !canClaim);
 
-                    return (
-                      <button
-                        key={i}
-                        disabled={!isAvailable}
-                        onClick={() => handleClaimDaily(i)}
-                        className={cn(
-                          "flex-shrink-0 w-24 h-32 rounded-2xl flex flex-col items-center justify-center gap-2 border transition-all relative overflow-hidden",
-                          isClaimed && "bg-primary/20 border-primary/30 opacity-60",
-                          isAvailable && "bg-white/10 border-white/20 hover:scale-105 shadow-xl shadow-primary/20",
-                          isLocked && "bg-white/[0.02] border-white/5 opacity-40"
-                        )}
-                      >
-                        <span className="text-[10px] font-black uppercase opacity-60">Day {reward.day}</span>
-                        <div className="flex flex-col items-center gap-1">
+                  return (
+                    <div 
+                      key={i}
+                      className={cn(
+                        "flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden",
+                        isClaimed ? "bg-primary/5 border-primary/20 opacity-50" : 
+                        isAvailable ? "bg-white/10 border-white/20 shadow-xl shadow-primary/5" : 
+                        "bg-white/[0.02] border-white/5 opacity-40"
+                      )}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="flex flex-col items-center justify-center min-w-[50px]">
+                          <span className="text-[8px] font-black uppercase opacity-40">Day</span>
+                          <span className="text-xl font-black italic">{reward.day}</span>
+                        </div>
+                        <div className="h-8 w-px bg-white/10" />
+                        <div className="flex items-center gap-3">
                           <div className="flex items-center gap-1.5">
                             <Coins className="w-4 h-4 text-yellow-500" />
-                            <span className="text-lg font-black italic">{reward.coins}</span>
+                            <span className="text-md font-black italic">{reward.coins}</span>
                           </div>
                           {reward.powerups && (
-                            <div className="flex gap-1.5 mt-1">
+                            <div className="flex gap-2 bg-white/5 px-2 py-1 rounded-lg">
                               {reward.powerups.hammer && <Hammer className="w-3 h-3 text-primary" />}
                               {reward.powerups.shuffle && <Zap className="w-3 h-3 text-yellow-400" />}
                               {reward.powerups.bomb && <Bomb className="w-3 h-3 text-accent" />}
                             </div>
                           )}
                         </div>
-                        {isClaimed && (
-                          <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
-                            <CheckCircle2 className="w-8 h-8 text-primary" />
-                          </div>
+                      </div>
+
+                      <Button
+                        size="sm"
+                        disabled={!isAvailable}
+                        onClick={() => handleClaimDaily(i)}
+                        className={cn(
+                          "rounded-xl px-6 h-9 font-black italic uppercase text-[10px] transition-all",
+                          isClaimed ? "bg-primary/20 text-primary border border-primary/30" :
+                          isAvailable ? "bg-primary text-white hover:scale-105 active:scale-95 shadow-lg shadow-primary/20" :
+                          "bg-white/5 text-muted-foreground border border-white/5"
                         )}
-                        {isAvailable && (
-                          <div className="absolute top-1 right-1">
-                             <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                             </span>
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                      >
+                        {isClaimed ? "Claimed" : isAvailable ? "Claim" : "Locked"}
+                      </Button>
+                    </div>
+                  );
+                })}
                 {!canClaim && !isFinished && (
-                  <div className="flex items-center justify-center gap-2 text-[10px] font-black text-primary uppercase bg-primary/5 py-3 rounded-xl border border-primary/10">
+                  <div className="flex items-center justify-center gap-2 text-[9px] font-black text-primary uppercase bg-primary/5 py-4 rounded-2xl border border-primary/10 mt-2">
                      <Clock className="w-3 h-3" />
-                     <span>Next Protocol Access in Progress</span>
+                     <span>Next Protocol Access Synced to 24H Cycle</span>
                   </div>
                 )}
               </div>
@@ -878,4 +881,3 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
-
