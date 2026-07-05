@@ -200,7 +200,7 @@ export default function PuzzlifyBlocks() {
   const startUnlimited = () => {
     setGameMode('unlimited');
     setView('playing');
-    setCurrentLevel(null); // Fix: Clear level state so retry starts empty
+    setCurrentLevel(null); 
     resetGameState();
     setLastScoreMilestone(0);
     setShowLevelIntro(false);
@@ -215,7 +215,11 @@ export default function PuzzlifyBlocks() {
   };
 
   const resetGameState = (lvl?: Level) => {
-    const initialGrid = lvl?.startingGrid ? lvl.startingGrid.map(row => [...row]) : createEmptyGrid();
+    // If we're retrying Unlimited mode, ensure grid is empty
+    const initialGrid = (gameMode === 'unlimited' && !lvl) 
+      ? createEmptyGrid() 
+      : (lvl?.startingGrid ? lvl.startingGrid.map(row => [...row]) : createEmptyGrid());
+    
     setGrid(initialGrid);
     setAvailableShapes(getRandomShapes());
     setScore(0);
@@ -244,9 +248,10 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
+      // Increase drag offset calculation to account for piece scaling
       setDragOffset({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top
+        x: (e.clientX - rect.left) * 1.5,
+        y: (e.clientY - rect.top) * 1.5
       });
       setDraggedShapeIndex(index);
       setDragPosition({ x: e.clientX, y: e.clientY });
@@ -757,18 +762,18 @@ export default function PuzzlifyBlocks() {
            </Button>
         </div>
 
-        <div className="flex justify-around items-center h-[180px] glass-panel rounded-[2rem] border border-white/5 p-4 overflow-hidden relative">
+        <div className="flex justify-around items-center h-[160px] glass-panel rounded-[2rem] border border-white/5 p-4 overflow-hidden relative">
           {availableShapes.map((shape, i) => (
-            <div key={i} className="flex items-center justify-center w-1/3 min-h-[140px] relative">
+            <div key={i} className="flex items-center justify-center w-1/3 min-h-[120px] relative">
               {shape ? (
                 <div 
-                  className={cn("transition-all duration-200 transform-gpu", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 scale-100")}
+                  className={cn("transition-all duration-200 transform-gpu", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100")}
                   onPointerDown={(e) => handlePointerDown(i, e)}
                 >
                   <BlockPiece shape={shape} index={i} />
                 </div>
               ) : (
-                <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center animate-pulse"><div className="w-2 h-2 rounded-full bg-primary/20" /></div>
+                <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center animate-pulse"><div className="w-2 h-2 rounded-full bg-primary/20" /></div>
               )}
             </div>
           ))}
