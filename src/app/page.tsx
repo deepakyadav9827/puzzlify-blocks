@@ -29,7 +29,6 @@ import {
   Lock,
   ChevronLeft,
   Coins,
-  Gift,
   ArrowRight,
   Sparkles,
   ShoppingBag
@@ -84,9 +83,6 @@ export default function PuzzlifyBlocks() {
 
   const gridRef = useRef<HTMLDivElement>(null);
   const gridRectRef = useRef<DOMRect | null>(null);
-
-  // Constants for sizing - Reduced for mobile optimization
-  const CELL_SIZE = 40; 
 
   useEffect(() => {
     setHasHydrated(true);
@@ -161,11 +157,7 @@ export default function PuzzlifyBlocks() {
     });
   };
 
-  const getRemainingBlocks = useCallback((currentGrid: Grid) => {
-    return currentGrid.flat().filter(cell => cell !== null).length;
-  }, []);
-
-  const checkLevelProgress = useCallback((newScore: number, newLines: number, newGrid: Grid) => {
+  const checkLevelProgress = useCallback((newScore: number, newLines: number) => {
     if (gameMode !== 'level' || !currentLevel) return;
 
     const obj = currentLevel.objective;
@@ -173,7 +165,6 @@ export default function PuzzlifyBlocks() {
 
     if (obj.type === 'score' && newScore >= obj.target) complete = true;
     if (obj.type === 'lines' && newLines >= obj.target) complete = true;
-    if (obj.type === 'clear_grid' && getRemainingBlocks(newGrid) === 0) complete = true;
 
     if (complete && !isLevelComplete) {
       setIsLevelComplete(true);
@@ -194,7 +185,7 @@ export default function PuzzlifyBlocks() {
         localStorage.setItem('puzzlify-unlocked', nextUnlocked.toString());
       }
     }
-  }, [gameMode, currentLevel, unlockedLevel, getRemainingBlocks, isLevelComplete]);
+  }, [gameMode, currentLevel, unlockedLevel, isLevelComplete]);
 
   const startUnlimited = () => {
     setGameMode('unlimited');
@@ -214,9 +205,7 @@ export default function PuzzlifyBlocks() {
   };
 
   const resetGameState = (lvl?: Level) => {
-    const initialGrid = (gameMode === 'unlimited' && !lvl) 
-      ? createEmptyGrid() 
-      : (lvl?.startingGrid ? lvl.startingGrid.map(row => [...row]) : createEmptyGrid());
+    const initialGrid = createEmptyGrid();
     
     setGrid(initialGrid);
     setAvailableShapes(getRandomShapes());
@@ -246,10 +235,9 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
-      // Apply offset for mobile finger visibility
       setDragOffset({
-        x: (e.clientX - rect.left) * 1.6,
-        y: (e.clientY - rect.top) * 1.6 + 130
+        x: (e.clientX - rect.left) * 2.0,
+        y: (e.clientY - rect.top) * 2.0 + 120
       });
       setDraggedShapeIndex(index);
       setDragPosition({ x: e.clientX, y: e.clientY });
@@ -260,7 +248,6 @@ export default function PuzzlifyBlocks() {
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
 
-    // Clamp pointer position to within the screen viewport to prevent pieces from disappearing
     const clampedX = Math.max(0, Math.min(e.clientX, window.innerWidth));
     const clampedY = Math.max(0, Math.min(e.clientY, window.innerHeight));
 
@@ -317,7 +304,7 @@ export default function PuzzlifyBlocks() {
             setCombo(newCombo);
             if (newCombo > 1) setShowCombo(newCombo);
             
-            checkLevelProgress(finalScore, finalLines, clearedGrid);
+            checkLevelProgress(finalScore, finalLines);
             const nextShapes = [...availableShapes];
             nextShapes[draggedShapeIndex] = null;
             refreshPiecesIfNeeded(nextShapes, clearedGrid);
@@ -329,7 +316,7 @@ export default function PuzzlifyBlocks() {
           setCombo(0);
           setShowCombo(0);
           
-          checkLevelProgress(finalScore, linesCleared, nextGrid);
+          checkLevelProgress(finalScore, linesCleared);
           const nextShapes = [...availableShapes];
           nextShapes[draggedShapeIndex] = null;
           refreshPiecesIfNeeded(nextShapes, nextGrid);
@@ -392,7 +379,7 @@ export default function PuzzlifyBlocks() {
     }
     setGrid(nextGrid);
     setActivePowerup(null);
-    checkLevelProgress(score, linesCleared, nextGrid);
+    checkLevelProgress(score, linesCleared);
   };
 
   const ShopUI = useMemo(() => (
@@ -619,8 +606,6 @@ export default function PuzzlifyBlocks() {
     );
   }
 
-  const blocksRemaining = currentLevel?.objective.type === 'clear_grid' ? getRemainingBlocks(grid) : 0;
-
   return (
     <div className={cn(
       "flex flex-col items-center min-h-screen bg-background text-foreground font-body overflow-hidden select-none touch-none",
@@ -654,14 +639,11 @@ export default function PuzzlifyBlocks() {
           <div className="mt-2 p-2 bg-white/5 rounded-xl border border-white/5 space-y-1">
             <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest">
               <span className="flex items-center gap-1">
-                {currentLevel.objective.type === 'score' ? 'Target' : 
-                 currentLevel.objective.type === 'lines' ? 'Lines' : 
-                 'Clear Grid'}
+                {currentLevel.objective.type === 'score' ? 'Target' : 'Lines'}
               </span>
               <span className="text-secondary">
                 {currentLevel.objective.type === 'score' ? `${score} / ${currentLevel.objective.target}` : 
-                 currentLevel.objective.type === 'lines' ? `${linesCleared} / ${currentLevel.objective.target}` : 
-                 `${blocksRemaining} Units`}
+                 `${linesCleared} / ${currentLevel.objective.target}`}
               </span>
             </div>
           </div>
@@ -790,8 +772,7 @@ export default function PuzzlifyBlocks() {
                  <p className="text-[10px] font-bold text-white mb-1 uppercase tracking-widest opacity-60">Objective</p>
                  <p className="text-lg font-black text-secondary">
                     {currentLevel.objective.type === 'score' ? `Reach ${currentLevel.objective.target} pts` : 
-                     currentLevel.objective.type === 'lines' ? `Clear ${currentLevel.objective.target} lines` : 
-                     'DECONSTRUCT ALL'}
+                     `Clear ${currentLevel.objective.target} lines`}
                  </p>
               </div>
               <Button 
