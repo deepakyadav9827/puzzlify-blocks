@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -212,7 +211,6 @@ export default function PuzzlifyBlocks() {
   };
 
   const resetGameState = (lvl?: Level) => {
-    // FIXED RETRY BUG: Ensure grid is empty for unlimited mode retry
     const initialGrid = (gameMode === 'unlimited' && !lvl) 
       ? createEmptyGrid() 
       : (lvl?.startingGrid ? lvl.startingGrid.map(row => [...row]) : createEmptyGrid());
