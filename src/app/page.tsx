@@ -306,7 +306,6 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
-      // Calculate offset and add 120px vertical jump for matrix visibility
       setDragOffset({
         x: (e.clientX - rect.left) * 2.0, 
         y: (e.clientY - rect.top) * 2.0 + 120 
@@ -320,7 +319,6 @@ export default function PuzzlifyBlocks() {
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
     
-    // Clamp dragging within screen boundaries
     const clampedX = Math.max(0, Math.min(e.clientX, window.innerWidth));
     const clampedY = Math.max(0, Math.min(e.clientY, window.innerHeight));
     setDragPosition({ x: clampedX, y: clampedY });
@@ -683,7 +681,7 @@ export default function PuzzlifyBlocks() {
           <h1 className="font-headline text-4xl font-black tracking-tighter text-white uppercase text-center">
             PUZZLIFY <span className="text-primary italic">BLOCKS</span>
           </h1>
-          <p className="text-muted-foreground text-[10px] font-medium tracking-widest uppercase">Simulation Interface</p>
+          <p className="text-muted-foreground text-[10px] font-medium tracking-widest uppercase">Classic Block Puzzle</p>
         </div>
 
         {RewardTicker}
@@ -807,7 +805,7 @@ export default function PuzzlifyBlocks() {
               }
             }
             return (
-              <div key={`${r}-${c}`} onClick={() => handleCellClick(r, c)} className={cn("grid-cell relative cursor-pointer", isClearing && "animate-line-burst z-20", isPreviewing && !isClearing && "line-preview-highlight", activePowerup && "hover:bg-white/10")}>
+              <div key={`${r}-${c}`} className={cn("grid-cell relative cursor-pointer", isClearing && "animate-line-burst z-20", isPreviewing && !isClearing && "line-preview-highlight", activePowerup && "hover:bg-white/10")} onClick={() => handleCellClick(r, c)}>
                 {cell !== null && !isClearing && <div className="block-unit primary animate-in fade-in zoom-in duration-300" />}
                 {ghostType === 'valid' && <div className="block-ghost-valid absolute inset-[0.5px] z-10" />}
                 {ghostType === 'invalid' && <div className="block-ghost-invalid absolute inset-[0.5px] z-10" />}
