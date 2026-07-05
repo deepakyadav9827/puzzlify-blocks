@@ -85,6 +85,10 @@ export default function PuzzlifyBlocks() {
   const gridRef = useRef<HTMLDivElement>(null);
   const gridRectRef = useRef<DOMRect | null>(null);
 
+  // Constants for sizing
+  const GRID_PADDING = 16; // Combined padding and borders
+  const CELL_SIZE = 45; // Match the BlockPiece.tsx UNIT_SIZE for matrix/drag
+
   useEffect(() => {
     setHasHydrated(true);
     const savedHighScore = localStorage.getItem('puzzlify-highscore');
@@ -243,10 +247,11 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
-      // Increased vertical offset to 120px for maximum visibility above finger
+      // Increased vertical offset for mobile visibility above finger
+      // Using a slightly more dynamic offset calculation
       setDragOffset({
-        x: (e.clientX - rect.left) * 1.5,
-        y: (e.clientY - rect.top) * 1.5 + 120
+        x: (e.clientX - rect.left) * 1.6,
+        y: (e.clientY - rect.top) * 1.6 + 130
       });
       setDraggedShapeIndex(index);
       setDragPosition({ x: e.clientX, y: e.clientY });
@@ -260,12 +265,13 @@ export default function PuzzlifyBlocks() {
 
     const rect = gridRectRef.current;
     if (rect) {
-      const cellSize = (rect.width - 20) / 8;
-      const relativeX = e.clientX - rect.left - 10;
-      const relativeY = e.clientY - rect.top - 10;
+      // Precise cell size calculation based on actual rendered width
+      const actualCellSize = (rect.width - 16) / 8;
+      const relativeX = e.clientX - rect.left - 8;
+      const relativeY = e.clientY - rect.top - 8;
 
-      const r = Math.round((relativeY - dragOffset.y) / cellSize);
-      const c = Math.round((relativeX - dragOffset.x) / cellSize);
+      const r = Math.round((relativeY - dragOffset.y) / actualCellSize);
+      const c = Math.round((relativeX - dragOffset.x) / actualCellSize);
 
       if (r >= -2 && r < 10 && c >= -2 && c < 10) {
         if (hoverCell?.r !== r || hoverCell?.c !== c) setHoverCell({ r, c });
@@ -389,52 +395,52 @@ export default function PuzzlifyBlocks() {
 
   const ShopUI = useMemo(() => (
     <Dialog open={isShopOpen} onOpenChange={setIsShopOpen}>
-      <DialogContent className="bg-background/95 backdrop-blur-3xl border-white/10 rounded-[2.5rem] p-8 sm:max-w-[450px]">
+      <DialogContent className="bg-background/95 backdrop-blur-3xl border-white/10 rounded-[2rem] p-6 sm:max-w-[400px]">
         <DialogHeader>
-          <DialogTitle className="text-4xl font-black italic text-center uppercase tracking-tighter mb-4">
+          <DialogTitle className="text-3xl font-black italic text-center uppercase tracking-tighter mb-4">
             SUPPLY <span className="text-primary">SHOP</span>
           </DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between bg-white/5 p-6 rounded-3xl border border-white/5">
-             <div className="flex items-center gap-4">
-                <div className="bg-primary/20 p-3 rounded-2xl"><Hammer className="w-8 h-8 text-primary" /></div>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5">
+             <div className="flex items-center gap-3">
+                <div className="bg-primary/20 p-2 rounded-xl"><Hammer className="w-6 h-6 text-primary" /></div>
                 <div>
-                  <h4 className="font-bold text-white uppercase text-sm">Hammer</h4>
-                  <p className="text-[10px] text-muted-foreground">Clear 1 Unit</p>
+                  <h4 className="font-bold text-white uppercase text-xs">Hammer</h4>
+                  <p className="text-[9px] text-muted-foreground">Clear 1 Unit</p>
                 </div>
              </div>
-             <Button onClick={() => buyPowerup('hammer', 100)} className="bg-white/10 hover:bg-white/20 rounded-2xl px-6 gap-2 border border-white/10">
-                <Coins className="w-4 h-4 text-yellow-500" />
-                <span className="font-black">100</span>
+             <Button onClick={() => buyPowerup('hammer', 100)} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
+                <Coins className="w-3 h-3 text-yellow-500" />
+                <span className="font-black text-xs">100</span>
              </Button>
           </div>
 
-          <div className="flex items-center justify-between bg-white/5 p-6 rounded-3xl border border-white/5">
-             <div className="flex items-center gap-4">
-                <div className="bg-yellow-500/20 p-3 rounded-2xl"><Zap className="w-8 h-8 text-yellow-500" /></div>
+          <div className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5">
+             <div className="flex items-center gap-3">
+                <div className="bg-yellow-500/20 p-2 rounded-xl"><Zap className="w-6 h-6 text-yellow-500" /></div>
                 <div>
-                  <h4 className="font-bold text-white uppercase text-sm">Shuffle</h4>
-                  <p className="text-[10px] text-muted-foreground">New Pieces</p>
+                  <h4 className="font-bold text-white uppercase text-xs">Shuffle</h4>
+                  <p className="text-[9px] text-muted-foreground">New Pieces</p>
                 </div>
              </div>
-             <Button onClick={() => buyPowerup('shuffle', 150)} className="bg-white/10 hover:bg-white/20 rounded-2xl px-6 gap-2 border border-white/10">
-                <Coins className="w-4 h-4 text-yellow-500" />
-                <span className="font-black">150</span>
+             <Button onClick={() => buyPowerup('shuffle', 150)} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
+                <Coins className="w-3 h-3 text-yellow-500" />
+                <span className="font-black text-xs">150</span>
              </Button>
           </div>
 
-          <div className="flex items-center justify-between bg-white/5 p-6 rounded-3xl border border-white/5">
-             <div className="flex items-center gap-4">
-                <div className="bg-accent/20 p-3 rounded-2xl"><Bomb className="w-8 h-8 text-accent" /></div>
+          <div className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5">
+             <div className="flex items-center gap-3">
+                <div className="bg-accent/20 p-2 rounded-xl"><Bomb className="w-6 h-6 text-accent" /></div>
                 <div>
-                  <h4 className="font-bold text-white uppercase text-sm">Bomb</h4>
-                  <p className="text-[10px] text-muted-foreground">Clear 3x3 Area</p>
+                  <h4 className="font-bold text-white uppercase text-xs">Bomb</h4>
+                  <p className="text-[9px] text-muted-foreground">Clear 3x3 Area</p>
                 </div>
              </div>
-             <Button onClick={() => buyPowerup('bomb', 250)} className="bg-white/10 hover:bg-white/20 rounded-2xl px-6 gap-2 border border-white/10">
-                <Coins className="w-4 h-4 text-yellow-500" />
-                <span className="font-black">250</span>
+             <Button onClick={() => buyPowerup('bomb', 250)} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
+                <Coins className="w-3 h-3 text-yellow-500" />
+                <span className="font-black text-xs">250</span>
              </Button>
           </div>
         </div>
@@ -445,64 +451,45 @@ export default function PuzzlifyBlocks() {
   const RewardTicker = useMemo(() => {
     const nextScoreTarget = (Math.floor(score / 1000) + 1) * 1000;
     const nextCoinLevel = (Math.floor((unlockedLevel - 1) / 10) + 1) * 10;
-    const nextSpecialLevel = (Math.floor((unlockedLevel - 1) / 25) + 1) * 25;
     
     return (
-      <div className="w-full max-w-[400px] flex flex-col gap-2 p-4 rounded-[2rem] bg-white/[0.03] border border-white/5 shadow-inner overflow-hidden">
-        <div className="flex items-center gap-2 mb-1">
-          <Sparkles className="w-3 h-3 text-yellow-500" />
-          <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Next Bounties</span>
+      <div className="w-full max-w-[360px] flex flex-col gap-2 p-3 rounded-[1.5rem] bg-white/[0.03] border border-white/5 shadow-inner">
+        <div className="flex items-center gap-2 mb-0.5">
+          <Sparkles className="w-2.5 h-2.5 text-yellow-500" />
+          <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Next Bounties</span>
         </div>
         
         <div className="flex items-center justify-between group">
-          <div className="flex items-center gap-3">
-             <div className="p-2 bg-primary/10 rounded-xl">
-               <Gamepad2 className="w-4 h-4 text-primary" />
+          <div className="flex items-center gap-2">
+             <div className="p-1.5 bg-primary/10 rounded-lg">
+               <Gamepad2 className="w-3 h-3 text-primary" />
              </div>
              <div className="flex flex-col">
-               <span className="text-[10px] font-black text-white italic">Score Reward</span>
-               <span className="text-[9px] font-bold text-muted-foreground uppercase">At {nextScoreTarget} pts</span>
+               <span className="text-[9px] font-black text-white italic">Score Reward</span>
+               <span className="text-[8px] font-bold text-muted-foreground uppercase">At {nextScoreTarget} pts</span>
              </div>
           </div>
-          <div className="flex items-center gap-2 bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">
-            <Coins className="w-3 h-3 text-yellow-500" />
-            <span className="text-[10px] font-black text-primary">+5</span>
+          <div className="flex items-center gap-1.5 bg-primary/10 px-2 py-1 rounded-full border border-primary/20">
+            <Coins className="w-2.5 h-2.5 text-yellow-500" />
+            <span className="text-[9px] font-black text-primary">+5</span>
           </div>
         </div>
 
-        <div className="h-px bg-white/5 w-full my-1" />
+        <div className="h-px bg-white/5 w-full my-0.5" />
 
         <div className="flex items-center justify-between group">
-          <div className="flex items-center gap-3">
-             <div className="p-2 bg-secondary/10 rounded-xl">
-               <LayoutGrid className="w-4 h-4 text-secondary" />
+          <div className="flex items-center gap-2">
+             <div className="p-1.5 bg-secondary/10 rounded-lg">
+               <LayoutGrid className="w-3 h-3 text-secondary" />
              </div>
              <div className="flex flex-col">
-               <span className="text-[10px] font-black text-white italic">Level Bounty</span>
-               <span className="text-[9px] font-bold text-muted-foreground uppercase">At Level {nextCoinLevel}</span>
+               <span className="text-[9px] font-black text-white italic">Level Bounty</span>
+               <span className="text-[8px] font-bold text-muted-foreground uppercase">At Level {nextCoinLevel}</span>
              </div>
           </div>
-          <div className="flex items-center gap-2 bg-secondary/10 px-3 py-1.5 rounded-full border border-secondary/20">
-            <Coins className="w-3 h-3 text-yellow-500" />
-            <span className="text-[10px] font-black text-secondary">+100</span>
-          </div>
-        </div>
-
-        <div className="h-px bg-white/5 w-full my-1" />
-
-        <div className="flex items-center justify-between group">
-          <div className="flex items-center gap-3">
-             <div className="p-2 bg-accent/10 rounded-xl">
-               <Gift className="w-4 h-4 text-accent" />
-             </div>
-             <div className="flex flex-col">
-               <span className="text-[10px] font-black text-white italic">Supply Drop</span>
-               <span className="text-[9px] font-bold text-muted-foreground uppercase">At Level {nextSpecialLevel}</span>
-             </div>
-          </div>
-          <div className="flex items-center gap-2 bg-accent/10 px-3 py-1.5 rounded-full border border-accent/20">
-            <Hammer className="w-3 h-3 text-accent" />
-            <span className="text-[10px] font-black text-accent">+1 Drop</span>
+          <div className="flex items-center gap-1.5 bg-secondary/10 px-2 py-1 rounded-full border border-secondary/20">
+            <Coins className="w-2.5 h-2.5 text-yellow-500" />
+            <span className="text-[9px] font-black text-secondary">+100</span>
           </div>
         </div>
       </div>
@@ -513,62 +500,62 @@ export default function PuzzlifyBlocks() {
 
   if (view === 'menu') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-8 overflow-y-auto">
-        <div className="flex items-center gap-4 absolute top-8 right-8">
-           <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 hover:bg-white/10 rounded-2xl h-12 w-12 p-0 border border-white/5">
-             <ShoppingBag className="w-6 h-6 text-primary" />
+      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-6 overflow-y-auto">
+        <div className="flex items-center gap-3 absolute top-6 right-6">
+           <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 hover:bg-white/10 rounded-xl h-10 w-10 p-0 border border-white/5">
+             <ShoppingBag className="w-5 h-5 text-primary" />
            </Button>
-           <div className="flex items-center gap-2 bg-white/5 px-4 py-2 h-12 rounded-2xl border border-white/5">
-              <Coins className="w-5 h-5 text-yellow-500" />
-              <span className="font-headline text-lg font-black">{coins}</span>
+           <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 h-10 rounded-xl border border-white/5">
+              <Coins className="w-4 h-4 text-yellow-500" />
+              <span className="font-headline text-md font-black">{coins}</span>
            </div>
         </div>
 
-        <div className="text-center space-y-4">
-          <div className="flex justify-center mb-6">
-            <div className="relative bg-gradient-to-br from-primary to-secondary p-6 rounded-[2rem] shadow-[0_0_50px_rgba(59,130,246,0.3)]">
-              <Blocks className="w-20 h-20 text-white" />
+        <div className="text-center space-y-3 pt-12">
+          <div className="flex justify-center mb-4">
+            <div className="relative bg-gradient-to-br from-primary to-secondary p-4 rounded-[1.5rem] shadow-[0_0_40px_rgba(59,130,246,0.3)]">
+              <Blocks className="w-16 h-16 text-white" />
             </div>
           </div>
-          <h1 className="font-headline text-5xl font-black tracking-tighter text-white uppercase text-center">
+          <h1 className="font-headline text-4xl font-black tracking-tighter text-white uppercase text-center">
             PUZZLIFY <span className="text-primary italic">BLOCKS</span>
           </h1>
-          <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Simulation Interface</p>
+          <p className="text-muted-foreground text-[10px] font-medium tracking-widest uppercase">Simulation Interface</p>
         </div>
 
         {RewardTicker}
 
-        <div className="grid grid-cols-1 gap-6 w-full max-w-[400px]">
+        <div className="grid grid-cols-1 gap-4 w-full max-w-[360px]">
           <Button 
-            className="h-28 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
+            className="h-24 rounded-[1.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-6 gap-5 group"
             onClick={startUnlimited}
           >
-            <div className="bg-primary/10 p-5 rounded-2xl group-hover:bg-primary/20 transition-colors">
-              <Gamepad2 className="w-10 h-10 text-primary" />
+            <div className="bg-primary/10 p-4 rounded-xl group-hover:bg-primary/20 transition-colors">
+              <Gamepad2 className="w-8 h-8 text-primary" />
             </div>
             <div className="text-left">
-              <h3 className="text-2xl font-bold text-white">Unlimited</h3>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">High-score protocol</p>
+              <h3 className="text-xl font-bold text-white">Unlimited</h3>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-black">High-score protocol</p>
             </div>
           </Button>
 
           <Button 
-            className="h-28 rounded-[2rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-8 gap-6 group"
+            className="h-24 rounded-[1.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-6 gap-5 group"
             onClick={() => setView('level-select')}
           >
-            <div className="bg-secondary/10 p-5 rounded-2xl group-hover:bg-secondary/20 transition-colors">
-              <LayoutGrid className="w-10 h-10 text-secondary" />
+            <div className="bg-secondary/10 p-4 rounded-xl group-hover:bg-secondary/20 transition-colors">
+              <LayoutGrid className="w-8 h-8 text-secondary" />
             </div>
             <div className="text-left">
-              <h3 className="text-2xl font-bold text-white">Adventure</h3>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">Infinite progression</p>
+              <h3 className="text-xl font-bold text-white">Adventure</h3>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-black">Infinite progression</p>
             </div>
           </Button>
         </div>
 
-        <div className="flex items-center gap-8 opacity-40 mt-4">
-           <div className="flex items-center gap-2"><Trophy className="w-4 h-4" /><span className="text-xs font-bold">{highScore}</span></div>
-           <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4" /><span className="text-xs font-bold">{unlockedLevel - 1} Clear</span></div>
+        <div className="flex items-center gap-6 opacity-40 mt-2">
+           <div className="flex items-center gap-2"><Trophy className="w-3 h-3" /><span className="text-[10px] font-bold">{highScore}</span></div>
+           <div className="flex items-center gap-2"><LayoutGrid className="w-3 h-3" /><span className="text-[10px] font-bold">{unlockedLevel - 1} Clear</span></div>
         </div>
         {ShopUI}
       </div>
@@ -576,29 +563,29 @@ export default function PuzzlifyBlocks() {
   }
 
   if (view === 'level-select') {
-    const displayLevels = Array.from({ length: Math.max(INITIAL_LEVEL_COUNT, unlockedLevel + 10) }, (_, i) => getLevel(i + 1));
+    const displayLevels = Array.from({ length: Math.max(INITIAL_LEVEL_COUNT, unlockedLevel + 6) }, (_, i) => getLevel(i + 1));
     
     return (
-      <div className="flex flex-col min-h-screen bg-background p-6">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-             <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-full bg-white/5 h-12 w-12 hover:bg-white/10">
-               <ChevronLeft className="w-6 h-6" />
+      <div className="flex flex-col min-h-screen bg-background p-4">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+             <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-xl bg-white/5 h-10 w-10">
+               <ChevronLeft className="w-5 h-5" />
              </Button>
-             <h2 className="text-3xl font-black italic tracking-tighter uppercase">Protocols</h2>
+             <h2 className="text-2xl font-black italic tracking-tighter uppercase">Protocols</h2>
           </div>
-          <div className="flex items-center gap-4">
-             <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 hover:bg-white/10 rounded-2xl h-10 w-10 p-0 border border-white/5">
-                <ShoppingBag className="w-5 h-5 text-primary" />
+          <div className="flex items-center gap-3">
+             <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 hover:bg-white/10 rounded-xl h-9 w-9 p-0 border border-white/5">
+                <ShoppingBag className="w-4 h-4 text-primary" />
              </Button>
-             <div className="flex items-center gap-2 bg-white/5 px-4 py-2 rounded-2xl border border-white/5">
-                <Coins className="w-4 h-4 text-yellow-500" />
-                <span className="font-headline text-md font-black">{coins}</span>
+             <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
+                <Coins className="w-3 h-3 text-yellow-500" />
+                <span className="font-headline text-sm font-black">{coins}</span>
              </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-[800px] mx-auto overflow-y-auto pb-12 pr-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-[600px] mx-auto overflow-y-auto pb-12 pr-2">
           {displayLevels.map((lvl) => {
             const isLocked = lvl.id > unlockedLevel;
             return (
@@ -607,18 +594,18 @@ export default function PuzzlifyBlocks() {
                 disabled={isLocked}
                 onClick={() => startLevel(lvl)}
                 className={cn(
-                  "h-40 rounded-[2rem] flex flex-col items-center justify-center gap-2 relative overflow-hidden transition-all duration-300 border",
-                  isLocked ? "bg-white/[0.02] border-white/5 opacity-50 grayscale" : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 shadow-xl"
+                  "h-32 rounded-[1.5rem] flex flex-col items-center justify-center gap-1 relative overflow-hidden transition-all duration-300 border",
+                  isLocked ? "bg-white/[0.02] border-white/5 opacity-50 grayscale" : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 shadow-lg"
                 )}
               >
                 {isLocked ? (
-                  <Lock className="w-8 h-8 text-muted-foreground opacity-20" />
+                  <Lock className="w-6 h-6 text-muted-foreground opacity-20" />
                 ) : (
                   <>
-                    <span className="text-4xl font-black italic tracking-tighter opacity-10 absolute -right-2 -bottom-4">{lvl.id}</span>
-                    <h4 className="text-[10px] font-black tracking-widest uppercase opacity-40">Level</h4>
-                    <span className="text-5xl font-black italic text-white">{lvl.id}</span>
-                    <p className="text-[9px] font-bold text-muted-foreground uppercase text-center px-4 leading-tight">{lvl.title}</p>
+                    <span className="text-3xl font-black italic tracking-tighter opacity-10 absolute -right-2 -bottom-4">{lvl.id}</span>
+                    <h4 className="text-[8px] font-black tracking-widest uppercase opacity-40">Level</h4>
+                    <span className="text-4xl font-black italic text-white">{lvl.id}</span>
+                    <p className="text-[8px] font-bold text-muted-foreground uppercase text-center px-2 leading-tight">{lvl.title}</p>
                   </>
                 )}
               </Button>
@@ -638,41 +625,41 @@ export default function PuzzlifyBlocks() {
       isShaking && "shake"
     )}>
       
-      <div className="w-full max-w-[420px] mb-4 glass-panel p-4 rounded-3xl mt-4 mx-4">
+      <div className="w-full max-w-[380px] mb-3 glass-panel p-3 rounded-2xl mt-3 mx-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => setView(gameMode === 'level' ? 'level-select' : 'menu')} className="rounded-xl bg-white/5">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => setView(gameMode === 'level' ? 'level-select' : 'menu')} className="rounded-lg bg-white/5 h-8 w-8">
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <div className="flex flex-col">
-              <h1 className="font-headline text-lg font-black text-white leading-none uppercase">
-                {gameMode === 'unlimited' ? 'UNLIMITED' : `LEVEL ${currentLevel?.id}`}
+              <h1 className="font-headline text-sm font-black text-white leading-none uppercase">
+                {gameMode === 'unlimited' ? 'UNLIMITED' : `LVL ${currentLevel?.id}`}
               </h1>
-              <div className="flex items-center gap-2 mt-1">
-                <Coins className="w-3 h-3 text-yellow-500" />
-                <span className="text-[10px] font-black text-white">{coins}</span>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <Coins className="w-2.5 h-2.5 text-yellow-500" />
+                <span className="text-[9px] font-black text-white">{coins}</span>
               </div>
             </div>
           </div>
           
           <div className="text-right">
-            <p className="text-[9px] text-muted-foreground uppercase font-black">Score</p>
-            <p className="font-headline text-xl font-black text-white">{score.toLocaleString()}</p>
+            <p className="text-[8px] text-muted-foreground uppercase font-black">Score</p>
+            <p className="font-headline text-lg font-black text-white">{score.toLocaleString()}</p>
           </div>
         </div>
 
         {gameMode === 'level' && currentLevel && (
-          <div className="mt-4 p-3 bg-white/5 rounded-2xl border border-white/5 space-y-2">
-            <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+          <div className="mt-2 p-2 bg-white/5 rounded-xl border border-white/5 space-y-1">
+            <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest">
               <span className="flex items-center gap-1">
-                {currentLevel.objective.type === 'score' ? 'Target Score' : 
-                 currentLevel.objective.type === 'lines' ? 'Target Lines' : 
-                 'Protocol: Clear Grid'}
+                {currentLevel.objective.type === 'score' ? 'Target' : 
+                 currentLevel.objective.type === 'lines' ? 'Lines' : 
+                 'Clear Grid'}
               </span>
               <span className="text-secondary">
                 {currentLevel.objective.type === 'score' ? `${score} / ${currentLevel.objective.target}` : 
                  currentLevel.objective.type === 'lines' ? `${linesCleared} / ${currentLevel.objective.target}` : 
-                 `${blocksRemaining} Units Left`}
+                 `${blocksRemaining} Units`}
               </span>
             </div>
           </div>
@@ -682,8 +669,8 @@ export default function PuzzlifyBlocks() {
       <div className="relative">
         <div 
           ref={gridRef}
-          className="grid grid-cols-8 grid-rows-8 gap-1 p-2 glass-panel rounded-[2rem] border border-white/5 shadow-2xl relative overflow-hidden"
-          style={{ width: 'min(90vw, 400px)', height: 'min(90vw, 400px)' }}
+          className="grid grid-cols-8 grid-rows-8 gap-0.5 p-2 glass-panel rounded-[1.5rem] border border-white/5 shadow-xl relative overflow-hidden"
+          style={{ width: 'min(92vw, 380px)', height: 'min(92vw, 380px)' }}
         >
           {grid.map((row, r) => row.map((cell, c) => {
             const isClearing = clearingLines.rows.includes(r) || clearingLines.cols.includes(c);
@@ -711,55 +698,55 @@ export default function PuzzlifyBlocks() {
                 )}
               >
                 {cell !== null && !isClearing && <div className="block-unit primary animate-in fade-in zoom-in duration-300" />}
-                {ghostType === 'valid' && <div className="block-ghost-valid absolute inset-[1px] z-10" />}
-                {ghostType === 'invalid' && <div className="block-ghost-invalid absolute inset-[1px] z-10" />}
+                {ghostType === 'valid' && <div className="block-ghost-valid absolute inset-[0.5px] z-10" />}
+                {ghostType === 'invalid' && <div className="block-ghost-invalid absolute inset-[0.5px] z-10" />}
               </div>
             );
           }))}
         </div>
         {showCombo > 1 && (
-          <div className="absolute -right-8 top-1/4 animate-combo pointer-events-none z-[100]">
-            <div className="bg-primary text-primary-foreground px-5 py-2 rounded-full text-xl font-black shadow-2xl border-2 border-white/40 italic">COMBO x{showCombo}</div>
+          <div className="absolute -right-4 top-1/4 animate-combo pointer-events-none z-[100]">
+            <div className="bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-lg font-black shadow-2xl border-2 border-white/40 italic">x{showCombo}</div>
           </div>
         )}
       </div>
 
-      <div className="w-full max-w-[420px] mt-6 space-y-4 px-4 pb-8">
-        <div className="flex justify-around items-center px-4 py-2 glass-panel rounded-2xl border border-white/5">
+      <div className="w-full max-w-[380px] mt-4 space-y-3 px-4 pb-4">
+        <div className="flex justify-around items-center px-3 py-1.5 glass-panel rounded-xl border border-white/5">
            <Button 
-            variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_20px_rgba(59,130,246,0.5)]")}
+            variant="ghost" className={cn("flex flex-col h-12 w-12 gap-0.5 rounded-lg transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_15px_rgba(59,130,246,0.5)]")}
             onClick={() => {
               if (powerups.hammer <= 0) setIsShopOpen(true);
               else setActivePowerup(activePowerup === 'hammer' ? null : 'hammer');
             }}
            >
-             <Hammer className="w-5 h-5" /><span className="text-[8px] font-black">{powerups.hammer}</span>
+             <Hammer className="w-4 h-4" /><span className="text-[7px] font-black">{powerups.hammer}</span>
            </Button>
            <Button 
-            variant="ghost" className={cn("flex flex-col h-14 w-14 gap-1 rounded-xl transition-all", activePowerup === 'bomb' && "bg-accent text-white scale-110 shadow-[0_0_20px_rgba(244,63,94,0.5)]")}
+            variant="ghost" className={cn("flex flex-col h-12 w-12 gap-0.5 rounded-lg transition-all", activePowerup === 'bomb' && "bg-accent text-white scale-110 shadow-[0_0_15px_rgba(244,63,94,0.5)]")}
             onClick={() => {
               if (powerups.bomb <= 0) setIsShopOpen(true);
               else setActivePowerup(activePowerup === 'bomb' ? null : 'bomb');
             }}
            >
-             <Bomb className="w-5 h-5" /><span className="text-[8px] font-black">{powerups.bomb}</span>
+             <Bomb className="w-4 h-4" /><span className="text-[7px] font-black">{powerups.bomb}</span>
            </Button>
-           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={useShuffle}>
-             <Zap className={cn("w-5 h-5", powerups.shuffle > 0 ? "text-yellow-400" : "text-muted-foreground")} />
-             <span className="text-[8px] font-black">{powerups.shuffle}</span>
+           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={useShuffle}>
+             <Zap className={cn("w-4 h-4", powerups.shuffle > 0 ? "text-yellow-400" : "text-muted-foreground")} />
+             <span className="text-[7px] font-black">{powerups.shuffle}</span>
            </Button>
-           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={() => setIsShopOpen(true)}>
-              <ShoppingBag className="w-5 h-5 text-primary" />
-              <span className="text-[8px] font-black uppercase">Shop</span>
+           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => setIsShopOpen(true)}>
+              <ShoppingBag className="w-4 h-4 text-primary" />
+              <span className="text-[7px] font-black uppercase">Shop</span>
            </Button>
-           <Button variant="ghost" className="flex flex-col h-14 w-14 gap-1 rounded-xl" onClick={() => resetGameState(currentLevel || undefined)}>
-             <RefreshCw className="w-5 h-5 opacity-40" />
+           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => resetGameState(currentLevel || undefined)}>
+             <RefreshCw className="w-4 h-4 opacity-40" />
            </Button>
         </div>
 
-        <div className="flex justify-around items-center h-[160px] glass-panel rounded-[2rem] border border-white/5 p-4 overflow-hidden relative">
+        <div className="flex justify-around items-center h-[130px] glass-panel rounded-[1.5rem] border border-white/5 p-3 overflow-hidden relative">
           {availableShapes.map((shape, i) => (
-            <div key={i} className="flex items-center justify-center w-1/3 min-h-[120px] relative">
+            <div key={i} className="flex items-center justify-center w-1/3 min-h-[100px] relative">
               {shape ? (
                 <div 
                   className={cn("transition-all duration-200 transform-gpu", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 hover:scale-105 active:scale-95 cursor-grab")}
@@ -768,7 +755,7 @@ export default function PuzzlifyBlocks() {
                   <BlockPiece shape={shape} index={i} />
                 </div>
               ) : (
-                <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center animate-pulse"><div className="w-2 h-2 rounded-full bg-primary/20" /></div>
+                <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center animate-pulse"><div className="w-1.5 h-1.5 rounded-full bg-primary/20" /></div>
               )}
             </div>
           ))}
@@ -777,7 +764,7 @@ export default function PuzzlifyBlocks() {
 
       {draggedShapeIndex !== null && availableShapes[draggedShapeIndex] && (
         <div 
-          className="fixed pointer-events-none z-[999] opacity-95 scale-110"
+          className="fixed pointer-events-none z-[999] opacity-95 scale-100"
           style={{ 
             transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, 
             left: 0, 
@@ -791,22 +778,22 @@ export default function PuzzlifyBlocks() {
 
       {showLevelIntro && currentLevel && (
         <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-300">
-           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.05] glass-panel text-center space-y-8 rounded-[2.5rem] shadow-2xl">
-              <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase leading-none">
+           <Card className="max-w-[340px] w-full p-8 border-white/5 bg-white/[0.05] glass-panel text-center space-y-6 rounded-[2rem] shadow-2xl">
+              <h2 className="text-3xl font-black italic tracking-tighter text-white uppercase leading-none">
                 LEVEL {currentLevel.id}
                 <br/>
                 <span className="text-primary">{currentLevel.title}</span>
               </h2>
-              <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
-                 <p className="text-sm font-bold text-white mb-2 uppercase tracking-widest opacity-60">Objective</p>
-                 <p className="text-xl font-black text-secondary">
+              <div className="bg-white/5 p-3 rounded-xl border border-white/5">
+                 <p className="text-[10px] font-bold text-white mb-1 uppercase tracking-widest opacity-60">Objective</p>
+                 <p className="text-lg font-black text-secondary">
                     {currentLevel.objective.type === 'score' ? `Reach ${currentLevel.objective.target} pts` : 
                      currentLevel.objective.type === 'lines' ? `Clear ${currentLevel.objective.target} lines` : 
-                     'DECONSTRUCT ALL BLOCKS'}
+                     'DECONSTRUCT ALL'}
                  </p>
               </div>
               <Button 
-                className="w-full h-16 bg-primary text-primary-foreground text-xl font-black italic rounded-3xl shadow-xl hover:scale-105 active:scale-95 transition-all" 
+                className="w-full h-14 bg-primary text-primary-foreground text-lg font-black italic rounded-2xl shadow-xl hover:scale-105 active:scale-95 transition-all" 
                 onClick={() => setShowLevelIntro(false)}
               >
                 INITIALIZE
@@ -817,10 +804,10 @@ export default function PuzzlifyBlocks() {
 
       {isLevelComplete && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in zoom-in duration-500">
-           <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[2.5rem]">
-              <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">PROTOCOL FULFILLED</h2>
+           <Card className="max-w-[340px] w-full p-8 border-white/5 bg-white/[0.02] glass-panel text-center space-y-6 rounded-[2rem]">
+              <h2 className="text-3xl font-black italic tracking-tighter text-white uppercase">PROTOCOL FULFILLED</h2>
               <Button 
-                className="w-full h-16 bg-secondary text-secondary-foreground text-xl font-black italic rounded-3xl shadow-2xl flex items-center justify-center gap-3" 
+                className="w-full h-14 bg-secondary text-secondary-foreground text-lg font-black italic rounded-2xl shadow-2xl flex items-center justify-center gap-2" 
                 onClick={() => {
                   if (currentLevel) {
                     const nextLvl = getLevel(currentLevel.id + 1);
@@ -828,7 +815,7 @@ export default function PuzzlifyBlocks() {
                   }
                 }}
               >
-                NEXT MISSION <ArrowRight className="w-6 h-6" />
+                NEXT MISSION <ArrowRight className="w-5 h-5" />
               </Button>
            </Card>
         </div>
@@ -836,13 +823,13 @@ export default function PuzzlifyBlocks() {
 
       {isGameOver && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in fade-in duration-700">
-          <Card className="max-w-[400px] w-full p-10 border-white/5 bg-white/[0.02] glass-panel text-center space-y-10 rounded-[2.5rem]">
-            <h2 className="text-4xl font-black italic tracking-tighter text-white uppercase">Game Over</h2>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white/5 p-6 rounded-[2rem]"><p className="text-[10px] uppercase font-black text-muted-foreground">Score</p><p className="font-headline text-3xl font-black text-secondary">{score}</p></div>
-              <div className="bg-white/5 p-6 rounded-[2rem]"><p className="text-[10px] uppercase font-black text-muted-foreground">Best</p><p className="font-headline text-3xl font-black text-primary">{highScore}</p></div>
+          <Card className="max-w-[340px] w-full p-8 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[2rem]">
+            <h2 className="text-3xl font-black italic tracking-tighter text-white uppercase">Game Over</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-white/5 p-4 rounded-xl"><p className="text-[9px] uppercase font-black text-muted-foreground">Score</p><p className="font-headline text-2xl font-black text-secondary">{score}</p></div>
+              <div className="bg-white/5 p-4 rounded-xl"><p className="text-[9px] uppercase font-black text-muted-foreground">Best</p><p className="font-headline text-2xl font-black text-primary">{highScore}</p></div>
             </div>
-            <Button className="w-full h-20 bg-primary text-primary-foreground text-xl font-black italic rounded-3xl shadow-2xl uppercase" onClick={() => resetGameState(currentLevel || undefined)}>Retry</Button>
+            <Button className="w-full h-16 bg-primary text-primary-foreground text-lg font-black italic rounded-2xl shadow-2xl uppercase" onClick={() => resetGameState(currentLevel || undefined)}>Retry</Button>
           </Card>
         </div>
       )}
@@ -850,3 +837,4 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
+
