@@ -237,6 +237,7 @@ export default function PuzzlifyBlocks() {
       setIsLevelComplete(true);
       const finishedLvlId = currentLevel.id;
       
+      // Level Milestones
       if (finishedLvlId % 10 === 0) {
         setCoins(prev => prev + 100);
         toast({ title: "Level Bounty!", description: "Earned 100 coins!" });
@@ -305,6 +306,7 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
+      // Calculate offset and add 120px vertical jump for matrix visibility
       setDragOffset({
         x: (e.clientX - rect.left) * 2.0, 
         y: (e.clientY - rect.top) * 2.0 + 120 
@@ -317,6 +319,8 @@ export default function PuzzlifyBlocks() {
 
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
+    
+    // Clamp dragging within screen boundaries
     const clampedX = Math.max(0, Math.min(e.clientX, window.innerWidth));
     const clampedY = Math.max(0, Math.min(e.clientY, window.innerHeight));
     setDragPosition({ x: clampedX, y: clampedY });
