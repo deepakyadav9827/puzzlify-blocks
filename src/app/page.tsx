@@ -128,12 +128,13 @@ export default function PuzzlifyBlocks() {
     }
   }, [showCombo]);
 
+  // Unlimited Score Reward Logic: 1000 score = 5 coins
   useEffect(() => {
     if (gameMode === 'unlimited' && score >= lastScoreMilestone + 1000) {
       const milestoneCount = Math.floor((score - lastScoreMilestone) / 1000);
       if (milestoneCount > 0) {
         setCoins(prev => prev + (milestoneCount * 5));
-        setLastScoreMilestone(score);
+        setLastScoreMilestone(prev => prev + (milestoneCount * 1000));
         toast({
           title: "Score Milestone!",
           description: `You earned ${milestoneCount * 5} coins!`,
@@ -170,18 +171,25 @@ export default function PuzzlifyBlocks() {
 
     if (complete && !isLevelComplete) {
       setIsLevelComplete(true);
-      const lvlId = currentLevel.id;
+      const finishedLvlId = currentLevel.id;
       
-      if (lvlId % 10 === 0) setCoins(prev => prev + 100);
-      if (lvlId % 25 === 0) {
+      // Level Bounty: Every 10 levels = 100 coins
+      if (finishedLvlId % 10 === 0) {
+        setCoins(prev => prev + 100);
+        toast({ title: "Level Bounty!", description: "Earned 100 coins!" });
+      }
+
+      // Supply Protocol: Every 25 levels = 1 Hammer + 1 Shuffle
+      if (finishedLvlId % 25 === 0) {
         setPowerups(prev => ({
           ...prev,
           hammer: prev.hammer + 1,
           shuffle: prev.shuffle + 1
         }));
+        toast({ title: "Supply Protocol!", description: "Earned a Supply Kit!" });
       }
 
-      const nextUnlocked = currentLevel.id + 1;
+      const nextUnlocked = finishedLvlId + 1;
       if (nextUnlocked > unlockedLevel) {
         setUnlockedLevel(nextUnlocked);
         localStorage.setItem('puzzlify-unlocked', nextUnlocked.toString());
