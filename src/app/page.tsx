@@ -243,10 +243,10 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
-      // Added vertical offset (80px) so the piece is clearly visible above the finger/cursor
+      // Increased vertical offset to 120px for maximum visibility above finger
       setDragOffset({
         x: (e.clientX - rect.left) * 1.5,
-        y: (e.clientY - rect.top) * 1.5 + 80
+        y: (e.clientY - rect.top) * 1.5 + 120
       });
       setDraggedShapeIndex(index);
       setDragPosition({ x: e.clientX, y: e.clientY });
@@ -264,7 +264,6 @@ export default function PuzzlifyBlocks() {
       const relativeX = e.clientX - rect.left - 10;
       const relativeY = e.clientY - rect.top - 10;
 
-      // Detection logic accounts for the increased drag offset
       const r = Math.round((relativeY - dragOffset.y) / cellSize);
       const c = Math.round((relativeX - dragOffset.x) / cellSize);
 

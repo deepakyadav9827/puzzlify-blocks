@@ -11,9 +11,8 @@ interface BlockPieceProps {
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
-  // Scaled down pieces for the store (tray), and full size for dragging
-  // Matrix cells are ~45px.
-  const UNIT_SIZE = isDragging ? 44 : 28; 
+  // Balanced scaling for tray (28px) and active grid/drag size (47px to match ghost precisely)
+  const UNIT_SIZE = isDragging ? 47 : 28; 
 
   return (
     <div
@@ -36,7 +35,7 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
             left: `${c * UNIT_SIZE}px`,
             width: `${UNIT_SIZE}px`,
             height: `${UNIT_SIZE}px`,
-            padding: '1.5px' // Precise gap for crisp 3D look
+            padding: '1px' // Tighter padding for perfect solid geometry matching the ghost preview
           }}
         >
           <div className={cn(
