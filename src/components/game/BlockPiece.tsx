@@ -11,9 +11,9 @@ interface BlockPieceProps {
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
-  // Mobile-optimized unit sizes
-  // tray (24px) for compactness, grid/drag (45px) to match refined matrix scale
-  const UNIT_SIZE = isDragging ? 45 : 24; 
+  // Mobile-optimized unit sizes - Reduced for compact mobile layout
+  // tray (20px) for compactness, grid/drag (40px) to match refined matrix scale
+  const UNIT_SIZE = isDragging ? 40 : 20; 
 
   return (
     <div

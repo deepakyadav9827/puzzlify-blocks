@@ -85,9 +85,8 @@ export default function PuzzlifyBlocks() {
   const gridRef = useRef<HTMLDivElement>(null);
   const gridRectRef = useRef<DOMRect | null>(null);
 
-  // Constants for sizing
-  const GRID_PADDING = 16; // Combined padding and borders
-  const CELL_SIZE = 45; // Match the BlockPiece.tsx UNIT_SIZE for matrix/drag
+  // Constants for sizing - Reduced for mobile optimization
+  const CELL_SIZE = 40; 
 
   useEffect(() => {
     setHasHydrated(true);
@@ -247,8 +246,7 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
-      // Increased vertical offset for mobile visibility above finger
-      // Using a slightly more dynamic offset calculation
+      // Apply offset for mobile finger visibility
       setDragOffset({
         x: (e.clientX - rect.left) * 1.6,
         y: (e.clientY - rect.top) * 1.6 + 130
@@ -261,14 +259,18 @@ export default function PuzzlifyBlocks() {
 
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
-    setDragPosition({ x: e.clientX, y: e.clientY });
+
+    // Clamp pointer position to within the screen viewport to prevent pieces from disappearing
+    const clampedX = Math.max(0, Math.min(e.clientX, window.innerWidth));
+    const clampedY = Math.max(0, Math.min(e.clientY, window.innerHeight));
+
+    setDragPosition({ x: clampedX, y: clampedY });
 
     const rect = gridRectRef.current;
     if (rect) {
-      // Precise cell size calculation based on actual rendered width
       const actualCellSize = (rect.width - 16) / 8;
-      const relativeX = e.clientX - rect.left - 8;
-      const relativeY = e.clientY - rect.top - 8;
+      const relativeX = clampedX - rect.left - 8;
+      const relativeY = clampedY - rect.top - 8;
 
       const r = Math.round((relativeY - dragOffset.y) / actualCellSize);
       const c = Math.round((relativeX - dragOffset.x) / actualCellSize);
@@ -453,7 +455,7 @@ export default function PuzzlifyBlocks() {
     const nextCoinLevel = (Math.floor((unlockedLevel - 1) / 10) + 1) * 10;
     
     return (
-      <div className="w-full max-w-[360px] flex flex-col gap-2 p-3 rounded-[1.5rem] bg-white/[0.03] border border-white/5 shadow-inner">
+      <div className="w-full max-w-[340px] flex flex-col gap-2 p-3 rounded-[1.5rem] bg-white/[0.03] border border-white/5 shadow-inner">
         <div className="flex items-center gap-2 mb-0.5">
           <Sparkles className="w-2.5 h-2.5 text-yellow-500" />
           <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Next Bounties</span>
@@ -525,7 +527,7 @@ export default function PuzzlifyBlocks() {
 
         {RewardTicker}
 
-        <div className="grid grid-cols-1 gap-4 w-full max-w-[360px]">
+        <div className="grid grid-cols-1 gap-4 w-full max-w-[340px]">
           <Button 
             className="h-24 rounded-[1.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-6 gap-5 group"
             onClick={startUnlimited}
@@ -585,7 +587,7 @@ export default function PuzzlifyBlocks() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-[600px] mx-auto overflow-y-auto pb-12 pr-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-[500px] mx-auto overflow-y-auto pb-12 pr-2">
           {displayLevels.map((lvl) => {
             const isLocked = lvl.id > unlockedLevel;
             return (
@@ -625,7 +627,7 @@ export default function PuzzlifyBlocks() {
       isShaking && "shake"
     )}>
       
-      <div className="w-full max-w-[380px] mb-3 glass-panel p-3 rounded-2xl mt-3 mx-4">
+      <div className="w-full max-w-[340px] mb-3 glass-panel p-3 rounded-2xl mt-3 mx-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={() => setView(gameMode === 'level' ? 'level-select' : 'menu')} className="rounded-lg bg-white/5 h-8 w-8">
@@ -670,7 +672,7 @@ export default function PuzzlifyBlocks() {
         <div 
           ref={gridRef}
           className="grid grid-cols-8 grid-rows-8 gap-0.5 p-2 glass-panel rounded-[1.5rem] border border-white/5 shadow-xl relative overflow-hidden"
-          style={{ width: 'min(92vw, 380px)', height: 'min(92vw, 380px)' }}
+          style={{ width: 'min(92vw, 340px)', height: 'min(92vw, 340px)' }}
         >
           {grid.map((row, r) => row.map((cell, c) => {
             const isClearing = clearingLines.rows.includes(r) || clearingLines.cols.includes(c);
@@ -711,7 +713,7 @@ export default function PuzzlifyBlocks() {
         )}
       </div>
 
-      <div className="w-full max-w-[380px] mt-4 space-y-3 px-4 pb-4">
+      <div className="w-full max-w-[340px] mt-4 space-y-3 px-4 pb-4">
         <div className="flex justify-around items-center px-3 py-1.5 glass-panel rounded-xl border border-white/5">
            <Button 
             variant="ghost" className={cn("flex flex-col h-12 w-12 gap-0.5 rounded-lg transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_15px_rgba(59,130,246,0.5)]")}
@@ -744,9 +746,9 @@ export default function PuzzlifyBlocks() {
            </Button>
         </div>
 
-        <div className="flex justify-around items-center h-[130px] glass-panel rounded-[1.5rem] border border-white/5 p-3 overflow-hidden relative">
+        <div className="flex justify-around items-center h-[110px] glass-panel rounded-[1.5rem] border border-white/5 p-3 overflow-hidden relative">
           {availableShapes.map((shape, i) => (
-            <div key={i} className="flex items-center justify-center w-1/3 min-h-[100px] relative">
+            <div key={i} className="flex items-center justify-center w-1/3 min-h-[80px] relative">
               {shape ? (
                 <div 
                   className={cn("transition-all duration-200 transform-gpu", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 hover:scale-105 active:scale-95 cursor-grab")}
@@ -755,7 +757,7 @@ export default function PuzzlifyBlocks() {
                   <BlockPiece shape={shape} index={i} />
                 </div>
               ) : (
-                <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center animate-pulse"><div className="w-1.5 h-1.5 rounded-full bg-primary/20" /></div>
+                <div className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center animate-pulse"><div className="w-1.5 h-1.5 rounded-full bg-primary/20" /></div>
               )}
             </div>
           ))}
@@ -778,7 +780,7 @@ export default function PuzzlifyBlocks() {
 
       {showLevelIntro && currentLevel && (
         <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-300">
-           <Card className="max-w-[340px] w-full p-8 border-white/5 bg-white/[0.05] glass-panel text-center space-y-6 rounded-[2rem] shadow-2xl">
+           <Card className="max-w-[320px] w-full p-8 border-white/5 bg-white/[0.05] glass-panel text-center space-y-6 rounded-[2rem] shadow-2xl">
               <h2 className="text-3xl font-black italic tracking-tighter text-white uppercase leading-none">
                 LEVEL {currentLevel.id}
                 <br/>
@@ -804,7 +806,7 @@ export default function PuzzlifyBlocks() {
 
       {isLevelComplete && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in zoom-in duration-500">
-           <Card className="max-w-[340px] w-full p-8 border-white/5 bg-white/[0.02] glass-panel text-center space-y-6 rounded-[2rem]">
+           <Card className="max-w-[320px] w-full p-8 border-white/5 bg-white/[0.02] glass-panel text-center space-y-6 rounded-[2rem]">
               <h2 className="text-3xl font-black italic tracking-tighter text-white uppercase">PROTOCOL FULFILLED</h2>
               <Button 
                 className="w-full h-14 bg-secondary text-secondary-foreground text-lg font-black italic rounded-2xl shadow-2xl flex items-center justify-center gap-2" 
@@ -823,7 +825,7 @@ export default function PuzzlifyBlocks() {
 
       {isGameOver && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in fade-in duration-700">
-          <Card className="max-w-[340px] w-full p-8 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[2rem]">
+          <Card className="max-w-[320px] w-full p-8 border-white/5 bg-white/[0.02] glass-panel text-center space-y-8 rounded-[2rem]">
             <h2 className="text-3xl font-black italic tracking-tighter text-white uppercase">Game Over</h2>
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-white/5 p-4 rounded-xl"><p className="text-[9px] uppercase font-black text-muted-foreground">Score</p><p className="font-headline text-2xl font-black text-secondary">{score}</p></div>
@@ -837,4 +839,3 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
-
