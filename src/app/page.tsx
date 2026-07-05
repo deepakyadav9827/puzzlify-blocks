@@ -34,7 +34,8 @@ import {
   Sparkles,
   ShoppingBag,
   Clock,
-  CheckCircle2
+  CheckCircle2,
+  Gift
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -87,6 +88,7 @@ export default function PuzzlifyBlocks() {
   const [claimCount, setClaimCount] = useState(0);
   const [lastClaimTime, setLastClaimTime] = useState(0);
   const [currentTime, setCurrentTime] = useState(Date.now());
+  const [isDailyRewardsOpen, setIsDailyRewardsOpen] = useState(false);
 
   const [lastScoreMilestone, setLastScoreMilestone] = useState(0);
   const [isShopOpen, setIsShopOpen] = useState(false);
@@ -125,7 +127,6 @@ export default function PuzzlifyBlocks() {
     const savedLastClaim = localStorage.getItem('puzzlify-last-claim');
     if (savedLastClaim) setLastClaimTime(parseInt(savedLastClaim));
 
-    // Update current time every minute to refresh daily claim status
     const timer = setInterval(() => setCurrentTime(Date.now()), 60000);
     return () => clearInterval(timer);
   }, []);
@@ -218,7 +219,7 @@ export default function PuzzlifyBlocks() {
     setLastClaimTime(now);
     
     toast({
-      title: "Protocol Claimed!",
+      title: "Rewards Claimed!",
       description: `Day ${reward.day} bonus initialized.`,
     });
   };
@@ -545,75 +546,111 @@ export default function PuzzlifyBlocks() {
     );
   }, [score, unlockedLevel]);
 
-  const DailyProtocolUI = useMemo(() => {
-    if (claimCount >= 7) {
-      return (
-        <div className="w-full max-w-[340px] p-4 rounded-[1.5rem] bg-white/[0.03] border border-white/5 text-center">
-          <div className="flex justify-center mb-2"><CheckCircle2 className="w-8 h-8 text-primary animate-pulse" /></div>
-          <h3 className="text-xs font-black text-white uppercase italic tracking-widest">Protocol Sync Complete</h3>
-          <p className="text-[8px] text-muted-foreground uppercase font-medium mt-1">Awaiting next session synchronization...</p>
-        </div>
-      );
-    }
-
+  const DailyRewardsUI = useMemo(() => {
     const canClaim = lastClaimTime === 0 || (currentTime - lastClaimTime >= 24 * 60 * 60 * 1000);
+    const isFinished = claimCount >= 7;
 
     return (
-      <div className="w-full max-w-[340px] flex flex-col gap-3 p-3 rounded-[1.5rem] bg-white/[0.03] border border-white/5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Clock className="w-2.5 h-2.5 text-primary" />
-            <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Daily Protocol</span>
+      <div className="w-full max-w-[340px]">
+        <button 
+          onClick={() => setIsDailyRewardsOpen(true)}
+          className="w-full flex items-center justify-between p-4 rounded-[1.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] transition-all group"
+        >
+          <div className="flex items-center gap-3">
+             <div className={cn("p-2 rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors", canClaim && !isFinished && "animate-pulse")}>
+                <Gift className="w-6 h-6 text-primary" />
+             </div>
+             <div className="text-left">
+                <h3 className="text-sm font-black text-white uppercase italic">Daily Rewards</h3>
+                <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest">
+                   {isFinished ? "Session Complete" : canClaim ? `Day ${claimCount + 1} Ready` : "Syncing Protocol..."}
+                </p>
+             </div>
           </div>
-          {lastClaimTime !== 0 && !canClaim && (
-            <span className="text-[8px] font-bold text-primary uppercase">Syncing...</span>
-          )}
-        </div>
+          <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+        </button>
 
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide pr-2">
-          {DAILY_REWARDS.map((reward, i) => {
-            const isClaimed = i < claimCount;
-            const isAvailable = i === claimCount && canClaim;
-            const isLocked = i > claimCount || (i === claimCount && !canClaim);
+        <Dialog open={isDailyRewardsOpen} onOpenChange={setIsDailyRewardsOpen}>
+          <DialogContent className="bg-background/95 backdrop-blur-3xl border-white/10 rounded-[2rem] p-6 sm:max-w-[440px]">
+            <DialogHeader>
+              <DialogTitle className="text-3xl font-black italic text-center uppercase tracking-tighter mb-2">
+                DAILY <span className="text-primary">REWARDS</span>
+              </DialogTitle>
+              <p className="text-[10px] text-center text-muted-foreground uppercase tracking-widest font-bold mb-4">Transmission Log</p>
+            </DialogHeader>
 
-            return (
-              <button
-                key={i}
-                disabled={!isAvailable}
-                onClick={() => handleClaimDaily(i)}
-                className={cn(
-                  "flex-shrink-0 w-20 h-24 rounded-2xl flex flex-col items-center justify-center gap-1.5 border transition-all relative overflow-hidden",
-                  isClaimed && "bg-primary/20 border-primary/30 opacity-60",
-                  isAvailable && "bg-white/10 border-white/20 hover:scale-105 shadow-lg shadow-primary/20",
-                  isLocked && "bg-white/[0.02] border-white/5 opacity-40"
-                )}
-              >
-                <span className="text-[8px] font-black uppercase opacity-60">Day {reward.day}</span>
-                <div className="flex flex-col items-center gap-0.5">
-                  <div className="flex items-center gap-1">
-                    <Coins className="w-3 h-3 text-yellow-500" />
-                    <span className="text-sm font-black italic">{reward.coins}</span>
-                  </div>
-                  {reward.powerups && (
-                    <div className="flex gap-1 mt-1">
-                      {reward.powerups.hammer && <Hammer className="w-2.5 h-2.5 text-primary" />}
-                      {reward.powerups.shuffle && <Zap className="w-2.5 h-2.5 text-yellow-500" />}
-                      {reward.powerups.bomb && <Bomb className="w-2.5 h-2.5 text-accent" />}
-                    </div>
-                  )}
+            {isFinished ? (
+              <div className="py-8 text-center space-y-4">
+                <div className="flex justify-center"><CheckCircle2 className="w-16 h-16 text-primary animate-pulse" /></div>
+                <div>
+                  <h3 className="text-xl font-black text-white uppercase italic">Protocol Fulfilled</h3>
+                  <p className="text-sm text-muted-foreground uppercase font-medium mt-1 px-8 leading-tight">Awaiting next session synchronization. Return later for further instructions.</p>
                 </div>
-                {isClaimed && (
-                  <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
-                    <CheckCircle2 className="w-6 h-6 text-primary" />
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-hide pr-2">
+                  {DAILY_REWARDS.map((reward, i) => {
+                    const isClaimed = i < claimCount;
+                    const isAvailable = i === claimCount && canClaim;
+                    const isLocked = i > claimCount || (i === claimCount && !canClaim);
+
+                    return (
+                      <button
+                        key={i}
+                        disabled={!isAvailable}
+                        onClick={() => handleClaimDaily(i)}
+                        className={cn(
+                          "flex-shrink-0 w-24 h-32 rounded-2xl flex flex-col items-center justify-center gap-2 border transition-all relative overflow-hidden",
+                          isClaimed && "bg-primary/20 border-primary/30 opacity-60",
+                          isAvailable && "bg-white/10 border-white/20 hover:scale-105 shadow-xl shadow-primary/20",
+                          isLocked && "bg-white/[0.02] border-white/5 opacity-40"
+                        )}
+                      >
+                        <span className="text-[10px] font-black uppercase opacity-60">Day {reward.day}</span>
+                        <div className="flex flex-col items-center gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <Coins className="w-4 h-4 text-yellow-500" />
+                            <span className="text-lg font-black italic">{reward.coins}</span>
+                          </div>
+                          {reward.powerups && (
+                            <div className="flex gap-1.5 mt-1">
+                              {reward.powerups.hammer && <Hammer className="w-3 h-3 text-primary" />}
+                              {reward.powerups.shuffle && <Zap className="w-3 h-3 text-yellow-400" />}
+                              {reward.powerups.bomb && <Bomb className="w-3 h-3 text-accent" />}
+                            </div>
+                          )}
+                        </div>
+                        {isClaimed && (
+                          <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
+                            <CheckCircle2 className="w-8 h-8 text-primary" />
+                          </div>
+                        )}
+                        {isAvailable && (
+                          <div className="absolute top-1 right-1">
+                             <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                             </span>
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {!canClaim && !isFinished && (
+                  <div className="flex items-center justify-center gap-2 text-[10px] font-black text-primary uppercase bg-primary/5 py-3 rounded-xl border border-primary/10">
+                     <Clock className="w-3 h-3" />
+                     <span>Next Protocol Access in Progress</span>
                   </div>
                 )}
-              </button>
-            );
-          })}
-        </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     );
-  }, [claimCount, lastClaimTime, currentTime]);
+  }, [claimCount, lastClaimTime, currentTime, isDailyRewardsOpen]);
 
   if (!hasHydrated) return <div className="flex items-center justify-center min-h-screen bg-background"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>;
 
@@ -643,7 +680,7 @@ export default function PuzzlifyBlocks() {
         </div>
 
         {RewardTicker}
-        {DailyProtocolUI}
+        {DailyRewardsUI}
 
         <div className="grid grid-cols-1 gap-4 w-full max-w-[340px]">
           <Button 
@@ -841,3 +878,4 @@ export default function PuzzlifyBlocks() {
     </div>
   );
 }
+
