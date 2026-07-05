@@ -32,7 +32,8 @@ import {
   Coins,
   ArrowRight,
   Sparkles,
-  ShoppingBag
+  ShoppingBag,
+  CalendarDays
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -118,7 +119,6 @@ export default function PuzzlifyBlocks() {
     }
   }, [score, highScore]);
 
-  // Combo timeout fix: only show for 2 seconds
   useEffect(() => {
     if (showCombo > 0) {
       const timer = setTimeout(() => {
@@ -202,7 +202,7 @@ export default function PuzzlifyBlocks() {
     setCurrentLevel(lvl);
     setGameMode('level');
     setView('playing');
-    resetGameState(); // Adventure mode starts with empty grid now
+    resetGameState(); 
     setShowLevelIntro(true);
   };
 
@@ -235,10 +235,9 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
-      // Increased offset for better visibility on mobile
       setDragOffset({
         x: (e.clientX - rect.left) * 2.0,
-        y: (e.clientY - rect.top) * 2.0 + 120
+        y: (e.clientY - rect.top) * 2.0 + 120 // Clear view offset
       });
       setDraggedShapeIndex(index);
       setDragPosition({ x: e.clientX, y: e.clientY });
@@ -249,7 +248,6 @@ export default function PuzzlifyBlocks() {
   const handlePointerMove = useCallback((e: PointerEvent) => {
     if (draggedShapeIndex === null) return;
 
-    // Screen boundary clamping
     const clampedX = Math.max(0, Math.min(e.clientX, window.innerWidth));
     const clampedY = Math.max(0, Math.min(e.clientY, window.innerHeight));
 
@@ -481,6 +479,24 @@ export default function PuzzlifyBlocks() {
           <div className="flex items-center gap-1.5 bg-secondary/10 px-2 py-1 rounded-full border border-secondary/20">
             <Coins className="w-2.5 h-2.5 text-yellow-500" />
             <span className="text-[9px] font-black text-secondary">+100</span>
+          </div>
+        </div>
+
+        <div className="h-px bg-white/5 w-full my-0.5" />
+
+        <div className="flex items-center justify-between group">
+          <div className="flex items-center gap-2">
+             <div className="p-1.5 bg-yellow-500/10 rounded-lg">
+               <CalendarDays className="w-3 h-3 text-yellow-500" />
+             </div>
+             <div className="flex flex-col">
+               <span className="text-[9px] font-black text-white italic">Daily Protocol</span>
+               <span className="text-[8px] font-bold text-muted-foreground uppercase">Next Cycle</span>
+             </div>
+          </div>
+          <div className="flex items-center gap-1.5 bg-yellow-500/10 px-2 py-1 rounded-full border border-yellow-500/20">
+            <Coins className="w-2.5 h-2.5 text-yellow-500" />
+            <span className="text-[9px] font-black text-yellow-500">+25</span>
           </div>
         </div>
       </div>
