@@ -12,15 +12,15 @@ interface BlockPieceProps {
 }
 
 export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
-  // Balanced size to match grid cell proportions
-  // Matrix cells are ~45px. Preview pieces should be scaled down.
-  const UNIT_SIZE = isDragging ? 44 : 32; 
+  // Scaled down pieces for the store (tray), and full size for dragging
+  // Matrix cells are ~45px.
+  const UNIT_SIZE = isDragging ? 44 : 28; 
 
   return (
     <div
       className={cn(
-        "relative transition-all duration-200 cursor-grab active:cursor-grabbing flex items-center justify-center",
-        !isDragging && "hover:scale-110 active:scale-95"
+        "relative transition-all duration-200 flex items-center justify-center",
+        isDragging && "z-[1000]"
       )}
       style={{
         width: `${shape.width * UNIT_SIZE}px`,
@@ -37,7 +37,7 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
             left: `${c * UNIT_SIZE}px`,
             width: `${UNIT_SIZE}px`,
             height: `${UNIT_SIZE}px`,
-            padding: '1px' // Thin gap for solid boundary feel
+            padding: '1.5px' // Precise gap for crisp 3D look
           }}
         >
           <div className={cn(

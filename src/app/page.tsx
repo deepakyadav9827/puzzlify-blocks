@@ -21,7 +21,6 @@ import {
   Trophy, 
   RefreshCw, 
   Loader2, 
-  Target,
   Hammer,
   Bomb,
   Zap,
@@ -30,8 +29,6 @@ import {
   Gamepad2,
   Lock,
   ChevronLeft,
-  CheckCircle2,
-  Play,
   Coins,
   Gift,
   ArrowRight,
@@ -215,7 +212,7 @@ export default function PuzzlifyBlocks() {
   };
 
   const resetGameState = (lvl?: Level) => {
-    // If we're retrying Unlimited mode, ensure grid is empty
+    // FIXED RETRY BUG: Ensure grid is empty for unlimited mode retry
     const initialGrid = (gameMode === 'unlimited' && !lvl) 
       ? createEmptyGrid() 
       : (lvl?.startingGrid ? lvl.startingGrid.map(row => [...row]) : createEmptyGrid());
@@ -248,10 +245,10 @@ export default function PuzzlifyBlocks() {
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (availableShapes[index] && !showLevelIntro) {
       const rect = e.currentTarget.getBoundingClientRect();
-      // Increase drag offset calculation to account for piece scaling
+      // Added vertical offset (80px) so the piece is clearly visible above the finger/cursor
       setDragOffset({
         x: (e.clientX - rect.left) * 1.5,
-        y: (e.clientY - rect.top) * 1.5
+        y: (e.clientY - rect.top) * 1.5 + 80
       });
       setDraggedShapeIndex(index);
       setDragPosition({ x: e.clientX, y: e.clientY });
@@ -269,6 +266,7 @@ export default function PuzzlifyBlocks() {
       const relativeX = e.clientX - rect.left - 10;
       const relativeY = e.clientY - rect.top - 10;
 
+      // Detection logic accounts for the increased drag offset
       const r = Math.round((relativeY - dragOffset.y) / cellSize);
       const c = Math.round((relativeX - dragOffset.x) / cellSize);
 
@@ -716,8 +714,8 @@ export default function PuzzlifyBlocks() {
                 )}
               >
                 {cell !== null && !isClearing && <div className="block-unit primary animate-in fade-in zoom-in duration-300" />}
-                {ghostType === 'valid' && <div className="block-ghost-valid absolute inset-[1px]" />}
-                {ghostType === 'invalid' && <div className="block-ghost-invalid absolute inset-[1px]" />}
+                {ghostType === 'valid' && <div className="block-ghost-valid absolute inset-[1px] z-10" />}
+                {ghostType === 'invalid' && <div className="block-ghost-invalid absolute inset-[1px] z-10" />}
               </div>
             );
           }))}
@@ -767,7 +765,7 @@ export default function PuzzlifyBlocks() {
             <div key={i} className="flex items-center justify-center w-1/3 min-h-[120px] relative">
               {shape ? (
                 <div 
-                  className={cn("transition-all duration-200 transform-gpu", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100")}
+                  className={cn("transition-all duration-200 transform-gpu", draggedShapeIndex === i ? "opacity-0 pointer-events-none" : "opacity-100 hover:scale-105 active:scale-95 cursor-grab")}
                   onPointerDown={(e) => handlePointerDown(i, e)}
                 >
                   <BlockPiece shape={shape} index={i} />
@@ -783,7 +781,12 @@ export default function PuzzlifyBlocks() {
       {draggedShapeIndex !== null && availableShapes[draggedShapeIndex] && (
         <div 
           className="fixed pointer-events-none z-[999] opacity-95 scale-110"
-          style={{ transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, left: 0, top: 0, willChange: 'transform' }}
+          style={{ 
+            transform: `translate3d(${dragPosition.x - dragOffset.x}px, ${dragPosition.y - dragOffset.y}px, 0)`, 
+            left: 0, 
+            top: 0, 
+            willChange: 'transform' 
+          }}
         >
           <BlockPiece shape={availableShapes[draggedShapeIndex]!} index={-1} isDragging />
         </div>
