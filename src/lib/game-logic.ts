@@ -9,46 +9,80 @@ export interface Shape {
 }
 
 export const SHAPES: Shape[] = [
-  // Basic lines
-  { id: '1x1', blocks: [[0, 0]], width: 1, height: 1, color: 'primary' },
-  { id: '1x2', blocks: [[0, 0], [1, 0]], width: 1, height: 2, color: 'secondary' },
-  { id: '2x1', blocks: [[0, 0], [0, 1]], width: 2, height: 1, color: 'secondary' },
-  { id: '1x3', blocks: [[0, 0], [1, 0], [2, 0]], width: 1, height: 3, color: 'accent' },
-  { id: '3x1', blocks: [[0, 0], [0, 1], [0, 2]], width: 3, height: 1, color: 'accent' },
-  { id: '1x4', blocks: [[0, 0], [1, 0], [2, 0], [3, 0]], width: 1, height: 4, color: 'primary' },
-  { id: '4x1', blocks: [[0, 0], [0, 1], [0, 2], [0, 3]], width: 4, height: 1, color: 'primary' },
-  { id: '1x5', blocks: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], width: 1, height: 5, color: 'secondary' },
-  { id: '5x1', blocks: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], width: 5, height: 1, color: 'secondary' },
-
-  // Squares
-  { id: '2x2', blocks: [[0, 0], [0, 1], [1, 0], [1, 1]], width: 2, height: 2, color: 'accent' },
-  { id: '3x3', blocks: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]], width: 3, height: 3, color: 'primary' },
-
-  // L Shapes
-  { id: 'L-2x2-1', blocks: [[0, 0], [1, 0], [1, 1]], width: 2, height: 2, color: 'secondary' },
-  { id: 'L-2x2-2', blocks: [[0, 1], [1, 1], [1, 0]], width: 2, height: 2, color: 'secondary' },
-  { id: 'L-2x2-3', blocks: [[0, 0], [0, 1], [1, 1]], width: 2, height: 2, color: 'secondary' },
-  { id: 'L-2x2-4', blocks: [[0, 0], [0, 1], [1, 0]], width: 2, height: 2, color: 'secondary' },
-  
-  { id: 'L-3x3-1', blocks: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], width: 3, height: 3, color: 'accent' },
-  { id: 'L-3x3-2', blocks: [[0, 2], [1, 2], [2, 2], [2, 1], [2, 0]], width: 3, height: 3, color: 'accent' },
-  { id: 'L-3x3-3', blocks: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]], width: 3, height: 3, color: 'accent' },
-  { id: 'L-3x3-4', blocks: [[0, 0], [0, 1], [0, 2], [1, 0], [2, 0]], width: 3, height: 3, color: 'accent' },
-
-  // T, Z, S
-  { id: 'T-small', blocks: [[0, 1], [1, 0], [1, 1], [1, 2]], width: 3, height: 2, color: 'primary' },
-  { id: 'T-vert', blocks: [[0, 0], [1, 0], [2, 0], [1, 1]], width: 2, height: 3, color: 'primary' },
-  { id: 'Z', blocks: [[0, 0], [0, 1], [1, 1], [1, 2]], width: 3, height: 2, color: 'secondary' },
-  { id: 'S', blocks: [[0, 1], [0, 2], [1, 0], [1, 1]], width: 3, height: 2, color: 'secondary' },
-  
-  // Special / Complex
-  { id: 'plus', blocks: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]], width: 3, height: 3, color: 'accent' },
-  { id: 'corner-small', blocks: [[0, 0], [0, 1], [1, 0]], width: 2, height: 2, color: 'primary' },
-  { id: 'stair-left', blocks: [[0,0], [1,0], [1,1], [2,1]], width: 2, height: 3, color: 'secondary' },
-  { id: 'stair-right', blocks: [[0,1], [1,1], [1,0], [2,0]], width: 2, height: 3, color: 'secondary' },
-  { id: 'big-T', blocks: [[0,0], [0,1], [0,2], [1,1], [2,1]], width: 3, height: 3, color: 'accent' },
-  { id: 'U-shape', blocks: [[0,0], [1,0], [1,1], [1,2], [0,2]], width: 3, height: 2, color: 'primary' },
-  { id: 'J-shape', blocks: [[0,1], [1,1], [2,1], [2,0]], width: 2, height: 3, color: 'secondary' },
+  // 1. [1]
+  { id: 'shape-1', blocks: [[0, 0]], width: 1, height: 1, color: 'primary' },
+  // 2. [1,1]
+  { id: 'shape-2', blocks: [[0, 0], [0, 1]], width: 2, height: 1, color: 'secondary' },
+  // 3. [[1], [1]]
+  { id: 'shape-3', blocks: [[0, 0], [1, 0]], width: 1, height: 2, color: 'secondary' },
+  // 4. [1,1,1]
+  { id: 'shape-4', blocks: [[0, 0], [0, 1], [0, 2]], width: 3, height: 1, color: 'accent' },
+  // 5. [[1], [1], [1]]
+  { id: 'shape-5', blocks: [[0, 0], [1, 0], [2, 0]], width: 1, height: 3, color: 'accent' },
+  // 6. [1,1,1,1]
+  { id: 'shape-6', blocks: [[0, 0], [0, 1], [0, 2], [0, 3]], width: 4, height: 1, color: 'primary' },
+  // 7. [[1], [1], [1], [1]]
+  { id: 'shape-7', blocks: [[0, 0], [1, 0], [2, 0], [3, 0]], width: 1, height: 4, color: 'primary' },
+  // 8. [1,1,1,1,1]
+  { id: 'shape-8', blocks: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], width: 5, height: 1, color: 'secondary' },
+  // 9. [[1], [1], [1], [1], [1]]
+  { id: 'shape-9', blocks: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], width: 1, height: 5, color: 'secondary' },
+  // 10. [[1,1,1], [1,1,1]]
+  { id: 'shape-10', blocks: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]], width: 3, height: 2, color: 'accent' },
+  // 11. [[1,1,1], [0,0,1]]
+  { id: 'shape-11', blocks: [[0, 0], [0, 1], [0, 2], [1, 2]], width: 3, height: 2, color: 'primary' },
+  // 12. [[1,1], [1,1]]
+  { id: 'shape-12', blocks: [[0, 0], [0, 1], [1, 0], [1, 1]], width: 2, height: 2, color: 'secondary' },
+  // 13. [[1,0], [1,1]]
+  { id: 'shape-13', blocks: [[0, 0], [1, 0], [1, 1]], width: 2, height: 2, color: 'accent' },
+  // 14. [[0,1], [1,1]]
+  { id: 'shape-14', blocks: [[0, 1], [1, 0], [1, 1]], width: 2, height: 2, color: 'primary' },
+  // 15. [[1,1], [1,0]]
+  { id: 'shape-15', blocks: [[0, 0], [0, 1], [1, 0]], width: 2, height: 2, color: 'secondary' },
+  // 16. [[1,1], [0,1]]
+  { id: 'shape-16', blocks: [[0, 0], [0, 1], [1, 1]], width: 2, height: 2, color: 'accent' },
+  // 17. [[1,1,1], [1,1,1]]
+  { id: 'shape-17', blocks: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]], width: 3, height: 2, color: 'primary' },
+  // 18. [[1,1,1], [1,0,0]]
+  { id: 'shape-18', blocks: [[0, 0], [0, 1], [0, 2], [1, 0]], width: 3, height: 2, color: 'secondary' },
+  // 19. [[1,0], [1,0], [1,1]]
+  { id: 'shape-19', blocks: [[0, 0], [1, 0], [2, 0], [2, 1]], width: 2, height: 3, color: 'accent' },
+  // 20. [[0,1], [0,1], [1,1]]
+  { id: 'shape-20', blocks: [[0, 1], [1, 1], [2, 0], [2, 1]], width: 2, height: 3, color: 'primary' },
+  // 21. [[1,1], [1,1], [1,1]]
+  { id: 'shape-21', blocks: [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]], width: 2, height: 3, color: 'secondary' },
+  // 22. [[1,1], [0,1], [0,1]]
+  { id: 'shape-22', blocks: [[0, 0], [0, 1], [1, 1], [2, 1]], width: 2, height: 3, color: 'accent' },
+  // 23. [[1,1], [1,0], [1,0]]
+  { id: 'shape-23', blocks: [[0, 0], [0, 1], [1, 0], [2, 0]], width: 2, height: 3, color: 'primary' },
+  // 24. [[1,1,1], [1,0,0], [1,0,0]]
+  { id: 'shape-24', blocks: [[0, 0], [0, 1], [0, 2], [1, 0], [2, 0]], width: 3, height: 3, color: 'secondary' },
+  // 25. [[1,1,1], [0,0,1], [0,0,1]]
+  { id: 'shape-25', blocks: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]], width: 3, height: 3, color: 'accent' },
+  // 26. [[1,0,0], [1,0,0], [1,1,1]]
+  { id: 'shape-26', blocks: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], width: 3, height: 3, color: 'primary' },
+  // 27. [[0,0,1], [0,0,1], [1,1,1]]
+  { id: 'shape-27', blocks: [[0, 2], [1, 2], [2, 0], [2, 1], [2, 2]], width: 3, height: 3, color: 'secondary' },
+  // 28. [[1,1,1], [0,1,0]]
+  { id: 'shape-28', blocks: [[0, 0], [0, 1], [0, 2], [1, 1]], width: 3, height: 2, color: 'accent' },
+  // 29. [[0,1,0], [1,1,1]]
+  { id: 'shape-29', blocks: [[0, 1], [1, 0], [1, 1], [1, 2]], width: 3, height: 2, color: 'primary' },
+  // 30. [[1,0,0], [1,1,1], [1,0,0]]
+  { id: 'shape-30', blocks: [[0, 0], [1, 0], [1, 1], [1, 2], [2, 0]], width: 3, height: 3, color: 'secondary' },
+  // 31. [[0,1], [1,1], [0,1]]
+  { id: 'shape-31', blocks: [[0, 1], [1, 0], [1, 1], [2, 1]], width: 2, height: 3, color: 'accent' },
+  // 32. [[1,0], [1,1], [0,1]]
+  { id: 'shape-32', blocks: [[0, 0], [1, 0], [1, 1], [2, 1]], width: 2, height: 3, color: 'primary' },
+  // 33. [[0,1], [1,1], [1,0]]
+  { id: 'shape-33', blocks: [[0, 1], [1, 0], [1, 1], [2, 0]], width: 2, height: 3, color: 'secondary' },
+  // 34. [[1,1,0], [0,1,1]]
+  { id: 'shape-34', blocks: [[0, 0], [0, 1], [1, 1], [1, 2]], width: 3, height: 2, color: 'accent' },
+  // 35. [[0,1,1], [1,1,0]]
+  { id: 'shape-35', blocks: [[0, 1], [0, 2], [1, 0], [1, 1]], width: 3, height: 2, color: 'primary' },
+  // 36. [[0,1,0], [1,1,1], [0,1,0]]
+  { id: 'shape-36', blocks: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]], width: 3, height: 3, color: 'secondary' },
+  // 37. [[1,0,1], [1,1,1]]
+  { id: 'shape-37', blocks: [[0, 0], [0, 2], [1, 0], [1, 1], [1, 2]], width: 3, height: 2, color: 'accent' },
 ];
 
 export function createEmptyGrid(size = 8): Grid {
