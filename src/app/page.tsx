@@ -535,7 +535,7 @@ export default function PuzzlifyBlocks() {
           <div className="flex items-center gap-2">
              <div className="p-1.5 bg-yellow-500/10 rounded-lg"><Hammer className="w-3 h-3 text-yellow-500" /></div>
              <div className="flex flex-col">
-               <span className="text-[9px] font-black text-white italic">Supply Protocol</span>
+               <span className="text-[9px] font-black text-white italic">Supply Drop</span>
                <span className="text-[8px] font-bold text-muted-foreground uppercase">At Level {nextSupplyLevel}</span>
              </div>
           </div>
@@ -661,18 +661,18 @@ export default function PuzzlifyBlocks() {
 
   if (view === 'menu') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 space-y-4 overflow-y-auto">
-        <div className="flex items-center gap-3 absolute top-6 right-6">
-           <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 hover:bg-white/10 rounded-xl h-10 w-10 p-0 border border-white/5">
+      <div className="flex flex-col items-center justify-start min-h-screen bg-background p-6 space-y-6 overflow-y-auto pb-12 pt-20 relative">
+        <div className="flex items-center gap-3 fixed top-6 right-6 z-50">
+           <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 backdrop-blur-xl hover:bg-white/10 rounded-xl h-10 w-10 p-0 border border-white/5">
              <ShoppingBag className="w-5 h-5 text-primary" />
            </Button>
-           <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 h-10 rounded-xl border border-white/5">
+           <div className="flex items-center gap-2 bg-white/5 backdrop-blur-xl px-3 py-1.5 h-10 rounded-xl border border-white/5">
               <Coins className="w-4 h-4 text-yellow-500" />
               <span className="font-headline text-md font-black">{coins}</span>
            </div>
         </div>
 
-        <div className="text-center space-y-3 pt-12">
+        <div className="text-center space-y-3 w-full">
           <div className="flex justify-center mb-4">
             <div className="relative bg-gradient-to-br from-primary to-secondary p-4 rounded-[1.5rem] shadow-[0_0_40px_rgba(59,130,246,0.3)]">
               <Blocks className="w-16 h-16 text-white" />
@@ -709,7 +709,7 @@ export default function PuzzlifyBlocks() {
             </div>
           </Button>
         </div>
-        <div className="flex items-center gap-6 opacity-40 mt-2 pb-6">
+        <div className="flex items-center gap-6 opacity-40 mt-2">
            <div className="flex items-center gap-2"><Trophy className="w-3 h-3" /><span className="text-[10px] font-bold">{highScore}</span></div>
            <div className="flex items-center gap-2"><LayoutGrid className="w-3 h-3" /><span className="text-[10px] font-bold">{unlockedLevel - 1} Clear</span></div>
         </div>
