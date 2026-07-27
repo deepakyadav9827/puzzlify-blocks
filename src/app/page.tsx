@@ -1,6 +1,7 @@
 
 "use client";
 
+import { App } from "@capacitor/app";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { 
   Grid, 
@@ -35,7 +36,8 @@ import {
   ShoppingBag,
   Clock,
   CheckCircle2,
-  Gift
+  Gift,
+  Settings
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -45,6 +47,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+import {
+  playButtonSound,
+  playLevelCompleteSound,
+  playGameOverSound,
+  playLineClearSound,
+  playDoubleLineSound,
+  playTripleLineSound,
+  setSoundEnabled as setGlobalSoundEnabled,
+} from "@/components/audio/SoundManager";
+
+import SettingsDialog from "@/components/ui/SettingsDialog";
+import { useAudioSettings } from "@/components/audio/AudioContext";
 
 type GameMode = 'unlimited' | 'level';
 type View = 'menu' | 'playing' | 'level-select';
@@ -96,11 +111,25 @@ export default function PuzzlifyBlocks() {
   const [activePowerup, setActivePowerup] = useState<'hammer' | 'bomb' | null>(null);
 
   const [draggedShapeIndex, setDraggedShapeIndex] = useState<number | null>(null);
+  const [placedBlocks, setPlacedBlocks] = useState<string[]>([]);
   const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [hoverCell, setHoverCell] = useState<{ r: number, c: number } | null>(null);
   const [clearingLines, setClearingLines] = useState<{ rows: number[], cols: number[] }>({ rows: [], cols: [] });
   const [hasHydrated, setHasHydrated] = useState(false);
+
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const {
+  musicEnabled,
+  setMusicEnabled,
+
+  soundEnabled,
+  setSoundEnabled,
+
+  vibrationEnabled,
+  setVibrationEnabled,
+} = useAudioSettings();
 
   const gridRef = useRef<HTMLDivElement>(null);
   const gridRectRef = useRef<DOMRect | null>(null);
@@ -155,6 +184,22 @@ export default function PuzzlifyBlocks() {
       return () => clearTimeout(timer);
     }
   }, [showCombo]);
+
+  useEffect(() => {
+  if (isLevelComplete) {
+    playLevelCompleteSound();
+  }
+}, [isLevelComplete]);
+
+useEffect(() => {
+  setGlobalSoundEnabled(soundEnabled);
+}, [soundEnabled]);
+
+useEffect(() => {
+  if (isGameOver) {
+    playGameOverSound();
+  }
+}, [isGameOver]);
 
   useEffect(() => {
     if (gameMode === 'unlimited' && score >= lastScoreMilestone + 1000) {
@@ -278,8 +323,10 @@ export default function PuzzlifyBlocks() {
   };
 
   const resetGameState = () => {
-    setGrid(createEmptyGrid());
-    setAvailableShapes(getRandomShapes());
+  const newGrid = createEmptyGrid();
+
+    setGrid(newGrid);
+    setAvailableShapes(getRandomShapes(newGrid));
     setScore(0);
     setLinesCleared(0);
     setCombo(0);
@@ -292,7 +339,7 @@ export default function PuzzlifyBlocks() {
   const refreshPiecesIfNeeded = useCallback((newShapes: (Shape | null)[], currentGrid: Grid) => {
     const activeShapes = newShapes.filter(s => s !== null);
     if (activeShapes.length === 0) {
-      const fresh = getRandomShapes();
+      const fresh = getRandomShapes(currentGrid);
       setAvailableShapes(fresh);
       if (!fresh.some(s => checkValidMoves(currentGrid, [s]))) setIsGameOver(true);
     } else {
@@ -345,6 +392,17 @@ export default function PuzzlifyBlocks() {
       const { r, c } = hoverCell;
       if (canPlaceShape(grid, shape, r, c)) {
         let nextGrid = placeShape(grid, shape, r, c);
+
+        const placedIds = shape.blocks.map(
+  ([dr, dc]) => `${r + dr}-${c + dc}`
+);
+
+setPlacedBlocks(placedIds);
+
+setTimeout(() => {
+  setPlacedBlocks([]);
+}, 180);
+
         const points = shape.blocks.length * 10;
         const { rows, cols } = findCompletedLines(nextGrid);
         
@@ -358,6 +416,13 @@ export default function PuzzlifyBlocks() {
             setClearingLines({ rows: [], cols: [] });
             setIsShaking(false);
             const multiplier = rows.length + cols.length;
+            if (multiplier === 1) {
+              playLineClearSound();
+            } else if (multiplier === 2) {
+              playDoubleLineSound();
+            } else if (multiplier >= 3) {
+              playTripleLineSound();
+            }
             const linePoints = (multiplier * multiplier * 100) + (combo * 50);
             const finalScore = score + points + linePoints;
             const finalLines = linesCleared + multiplier;
@@ -390,6 +455,63 @@ export default function PuzzlifyBlocks() {
   }, [draggedShapeIndex, availableShapes, hoverCell, grid, score, linesCleared, combo, refreshPiecesIfNeeded, checkLevelProgress]);
 
   useEffect(() => {
+  const handlePopState = () => {
+
+    if (isSettingsOpen) {
+      setIsSettingsOpen(false);
+      window.history.pushState(null, "", window.location.href);
+      return;
+    } 
+
+    if (view === "playing") {
+      setView(gameMode === "level" ? "level-select" : "menu");
+      window.history.pushState(null, "", window.location.href);
+      return;
+    }
+
+    if (view === "level-select") {
+      setView("menu");
+      window.history.pushState(null, "", window.location.href);
+      return;
+    }
+  };
+
+  window.history.pushState(null, "", window.location.href);
+  window.addEventListener("popstate", handlePopState);
+
+  return () => {
+    window.removeEventListener("popstate", handlePopState);
+  };
+}, [view, gameMode, isSettingsOpen]);
+
+  useEffect(() => {
+  const listener = App.addListener("backButton", ({ canGoBack }) => {
+    if (isSettingsOpen) {
+      setIsSettingsOpen(false);
+      return;
+    }
+
+    if (view === "playing") {
+      setView(gameMode === "level" ? "level-select" : "menu");
+      return;
+    }
+
+    if (view === "level-select") {
+      setView("menu");
+      return;
+    }
+
+    if (view === "menu") {
+      App.exitApp();
+    }
+  });
+
+  return () => {
+    listener.then(l => l.remove());
+  };
+}, [view, gameMode, isSettingsOpen]);
+
+  useEffect(() => {
     if (draggedShapeIndex !== null) {
       window.addEventListener('pointermove', handlePointerMove);
       window.addEventListener('pointerup', handlePointerUp);
@@ -416,7 +538,7 @@ export default function PuzzlifyBlocks() {
       setIsShopOpen(true);
       return;
     }
-    setAvailableShapes(getRandomShapes());
+    setAvailableShapes(getRandomShapes(grid));
     setPowerups(prev => ({ ...prev, shuffle: prev.shuffle - 1 }));
   };
 
@@ -457,7 +579,7 @@ export default function PuzzlifyBlocks() {
                   <p className="text-[9px] text-muted-foreground">Clear 1 Unit</p>
                 </div>
              </div>
-             <Button onClick={() => buyPowerup('hammer', 100)} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
+             <Button onClick={() => {playButtonSound(); buyPowerup('hammer', 100); }} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
                 <Coins className="w-3 h-3 text-yellow-500" />
                 <span className="font-black text-xs">100</span>
              </Button>
@@ -470,7 +592,7 @@ export default function PuzzlifyBlocks() {
                   <p className="text-[9px] text-muted-foreground">New Pieces</p>
                 </div>
              </div>
-             <Button onClick={() => buyPowerup('shuffle', 150)} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
+             <Button onClick={() => {playButtonSound(); buyPowerup('shuffle', 150); }} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
                 <Coins className="w-3 h-3 text-yellow-500" />
                 <span className="font-black text-xs">150</span>
              </Button>
@@ -483,7 +605,7 @@ export default function PuzzlifyBlocks() {
                   <p className="text-[9px] text-muted-foreground">Clear 3x3 Area</p>
                 </div>
              </div>
-             <Button onClick={() => buyPowerup('bomb', 250)} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
+             <Button onClick={() => {playButtonSound(); buyPowerup('bomb', 250); }} className="bg-white/10 hover:bg-white/20 rounded-xl px-4 h-9 gap-2 border border-white/10">
                 <Coins className="w-3 h-3 text-yellow-500" />
                 <span className="font-black text-xs">250</span>
              </Button>
@@ -555,7 +677,7 @@ export default function PuzzlifyBlocks() {
     return (
       <div className="w-full max-w-[340px]">
         <button 
-          onClick={() => setIsDailyRewardsOpen(true)}
+          onClick={() => {playButtonSound(); setIsDailyRewardsOpen(true); }}
           className="w-full flex items-center justify-between p-4 rounded-[1.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] transition-all group"
         >
           <div className="flex items-center gap-3">
@@ -630,7 +752,7 @@ export default function PuzzlifyBlocks() {
                       <Button
                         size="sm"
                         disabled={!isAvailable}
-                        onClick={() => handleClaimDaily(i)}
+                        onClick={() => {playButtonSound(); handleClaimDaily(i); }}
                         className={cn(
                           "rounded-xl px-6 h-9 font-black italic uppercase text-[10px] transition-all",
                           isClaimed ? "bg-primary/20 text-primary border border-primary/30" :
@@ -663,7 +785,16 @@ export default function PuzzlifyBlocks() {
     return (
       <div className="flex flex-col items-center justify-start min-h-screen bg-background p-6 space-y-6 overflow-y-auto pb-12 pt-20 relative">
         <div className="flex items-center gap-3 fixed top-6 right-6 z-50">
-           <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 backdrop-blur-xl hover:bg-white/10 rounded-xl h-10 w-10 p-0 border border-white/5">
+          <Button
+             onClick={() => {
+               playButtonSound();
+               setIsSettingsOpen(true);
+             }}
+             className="bg-white/5 backdrop-blur-xl hover:bg-white/10 rounded-xl h-10 w-10 p-0 border border-white/5"
+           >
+             <Settings className="w-5 h-5 text-primary" />
+           </Button>
+           <Button onClick={() => {playButtonSound(); setIsShopOpen(true); }} className="bg-white/5 backdrop-blur-xl hover:bg-white/10 rounded-xl h-10 w-10 p-0 border border-white/5">
              <ShoppingBag className="w-5 h-5 text-primary" />
            </Button>
            <div className="flex items-center gap-2 bg-white/5 backdrop-blur-xl px-3 py-1.5 h-10 rounded-xl border border-white/5">
@@ -690,7 +821,10 @@ export default function PuzzlifyBlocks() {
         <div className="grid grid-cols-1 gap-4 w-full max-w-[340px]">
           <Button 
             className="h-24 rounded-[1.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-6 gap-5 group"
-            onClick={startUnlimited}
+            onClick={() => {
+              playButtonSound();
+              startUnlimited();
+            }}
           >
             <div className="bg-primary/10 p-4 rounded-xl group-hover:bg-primary/20 transition-colors"><Gamepad2 className="w-8 h-8 text-primary" /></div>
             <div className="text-left">
@@ -700,7 +834,10 @@ export default function PuzzlifyBlocks() {
           </Button>
           <Button 
             className="h-24 rounded-[1.5rem] bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:scale-[1.02] transition-all flex items-center justify-start px-6 gap-5 group"
-            onClick={() => setView('level-select')}
+            onClick={() => {
+              playButtonSound();
+              setView('level-select');
+            }}
           >
             <div className="bg-secondary/10 p-4 rounded-xl group-hover:bg-secondary/20 transition-colors"><LayoutGrid className="w-8 h-8 text-secondary" /></div>
             <div className="text-left">
@@ -714,6 +851,19 @@ export default function PuzzlifyBlocks() {
            <div className="flex items-center gap-2"><LayoutGrid className="w-3 h-3" /><span className="text-[10px] font-bold">{unlockedLevel - 1} Clear</span></div>
         </div>
         {ShopUI}
+        <SettingsDialog
+          open={isSettingsOpen}
+          onOpenChange={setIsSettingsOpen}
+
+          musicEnabled={musicEnabled}
+          setMusicEnabled={setMusicEnabled}
+
+          soundEnabled={soundEnabled}
+          setSoundEnabled={setSoundEnabled}
+
+          vibrationEnabled={vibrationEnabled}
+          setVibrationEnabled={setVibrationEnabled}
+        />        
       </div>
     );
   }
@@ -724,11 +874,15 @@ export default function PuzzlifyBlocks() {
       <div className="flex flex-col min-h-screen bg-background p-4">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-             <Button variant="ghost" size="icon" onClick={() => setView('menu')} className="rounded-xl bg-white/5 h-10 w-10"><ChevronLeft className="w-5 h-5" /></Button>
+             <Button variant="ghost" size="icon" 
+             onClick={() => {
+              playButtonSound();
+              setView('menu');
+             }} className="rounded-xl bg-white/5 h-10 w-10"><ChevronLeft className="w-5 h-5" /></Button>
              <h2 className="text-2xl font-black italic tracking-tighter uppercase">Protocols</h2>
           </div>
           <div className="flex items-center gap-3">
-             <Button onClick={() => setIsShopOpen(true)} className="bg-white/5 hover:bg-white/10 rounded-xl h-9 w-9 p-0 border border-white/5"><ShoppingBag className="w-4 h-4 text-primary" /></Button>
+             <Button onClick={() => {playButtonSound(); setIsShopOpen(true); }} className="bg-white/5 hover:bg-white/10 rounded-xl h-9 w-9 p-0 border border-white/5"><ShoppingBag className="w-4 h-4 text-primary" /></Button>
              <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
                 <Coins className="w-3 h-3 text-yellow-500" /><span className="font-headline text-sm font-black">{coins}</span>
              </div>
@@ -741,7 +895,10 @@ export default function PuzzlifyBlocks() {
               <Button
                 key={lvl.id}
                 disabled={isLocked}
-                onClick={() => startLevel(lvl)}
+                onClick={() => {
+                 playButtonSound();
+                 startLevel(lvl);
+                }}
                 className={cn(
                   "h-32 rounded-[1.5rem] flex flex-col items-center justify-center gap-1 relative overflow-hidden transition-all duration-300 border",
                   isLocked ? "bg-white/[0.02] border-white/5 opacity-50 grayscale" : "bg-white/[0.05] border-white/10 hover:bg-white/[0.1] hover:scale-105 shadow-lg"
@@ -760,6 +917,18 @@ export default function PuzzlifyBlocks() {
           })}
         </div>
         {ShopUI}
+
+        <SettingsDialog
+          open={isSettingsOpen}
+          onOpenChange={setIsSettingsOpen}
+          musicEnabled={musicEnabled}
+          setMusicEnabled={setMusicEnabled}
+          soundEnabled={soundEnabled}
+          setSoundEnabled={setSoundEnabled}
+          vibrationEnabled={vibrationEnabled}
+          setVibrationEnabled={setVibrationEnabled}
+         />
+
       </div>
     );
   }
@@ -769,7 +938,22 @@ export default function PuzzlifyBlocks() {
       <div className="w-full max-w-[340px] mb-3 glass-panel p-3 rounded-2xl mt-3 mx-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => setView(gameMode === 'level' ? 'level-select' : 'menu')} className="rounded-lg bg-white/5 h-8 w-8"><ChevronLeft className="w-4 h-4" /></Button>
+            <Button variant="ghost" size="icon" 
+            onClick={() => {
+             playButtonSound();
+             setView(gameMode === 'level' ? 'level-select' : 'menu');
+            }} className="rounded-lg bg-white/5 h-8 w-8"><ChevronLeft className="w-4 h-4" /></Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                playButtonSound();
+                setIsSettingsOpen(true);
+              }}
+              className="rounded-lg bg-white/5 h-8 w-8"
+            >
+              <Settings className="w-4 h-4 text-primary" />
+            </Button>            
             <div className="flex flex-col">
               <h1 className="font-headline text-sm font-black text-white leading-none uppercase">{gameMode === 'unlimited' ? 'UNLIMITED' : `LVL ${currentLevel?.id}`}</h1>
               <div className="flex items-center gap-1.5 mt-0.5"><Coins className="w-2.5 h-2.5 text-yellow-500" /><span className="text-[9px] font-black text-white">{coins}</span></div>
@@ -806,7 +990,14 @@ export default function PuzzlifyBlocks() {
             }
             return (
               <div key={`${r}-${c}`} className={cn("grid-cell relative cursor-pointer", isClearing && "animate-line-burst z-20", isPreviewing && !isClearing && "line-preview-highlight", activePowerup && "hover:bg-white/10")} onClick={() => handleCellClick(r, c)}>
-                {cell !== null && !isClearing && <div className="block-unit primary animate-in fade-in zoom-in duration-300" />}
+                {cell !== null && !isClearing && (
+                  <div
+                    className={cn(
+                      "block-unit primary",
+                      placedBlocks.includes(`${r}-${c}`) && "animate-block-place"
+                    )}
+                  />
+                )}
                 {ghostType === 'valid' && <div className="block-ghost-valid absolute inset-[0.5px] z-10" />}
                 {ghostType === 'invalid' && <div className="block-ghost-invalid absolute inset-[0.5px] z-10" />}
               </div>
@@ -822,11 +1013,11 @@ export default function PuzzlifyBlocks() {
 
       <div className="w-full max-w-[340px] mt-4 space-y-3 px-4 pb-4">
         <div className="flex justify-around items-center px-3 py-1.5 glass-panel rounded-xl border border-white/5">
-           <Button variant="ghost" className={cn("flex flex-col h-12 w-12 gap-0.5 rounded-lg transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_15px_rgba(59,130,246,0.5)]")} onClick={() => { if (powerups.hammer <= 0) setIsShopOpen(true); else setActivePowerup(activePowerup === 'hammer' ? null : 'hammer'); }}><Hammer className="w-4 h-4" /><span className="text-[7px] font-black">{powerups.hammer}</span></Button>
-           <Button variant="ghost" className={cn("flex flex-col h-12 w-12 gap-0.5 rounded-lg transition-all", activePowerup === 'bomb' && "bg-accent text-white scale-110 shadow-[0_0_15px_rgba(244,63,94,0.5)]")} onClick={() => { if (powerups.bomb <= 0) setIsShopOpen(true); else setActivePowerup(activePowerup === 'bomb' ? null : 'bomb'); }}><Bomb className="w-4 h-4" /><span className="text-[7px] font-black">{powerups.bomb}</span></Button>
-           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={useShuffle}><Zap className={cn("w-4 h-4", powerups.shuffle > 0 ? "text-yellow-400" : "text-muted-foreground")} /><span className="text-[7px] font-black">{powerups.shuffle}</span></Button>
-           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => setIsShopOpen(true)}><ShoppingBag className="w-4 h-4 text-primary" /><span className="text-[7px] font-black uppercase">Shop</span></Button>
-           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => resetGameState()}><RefreshCw className="w-4 h-4 opacity-40" /></Button>
+           <Button variant="ghost" className={cn("flex flex-col h-12 w-12 gap-0.5 rounded-lg transition-all", activePowerup === 'hammer' && "bg-primary text-white scale-110 shadow-[0_0_15px_rgba(59,130,246,0.5)]")} onClick={() => {playButtonSound(); if (powerups.hammer <= 0) setIsShopOpen(true); else setActivePowerup(activePowerup === 'hammer' ? null : 'hammer'); }}><Hammer className="w-4 h-4" /><span className="text-[7px] font-black">{powerups.hammer}</span></Button>
+           <Button variant="ghost" className={cn("flex flex-col h-12 w-12 gap-0.5 rounded-lg transition-all", activePowerup === 'bomb' && "bg-accent text-white scale-110 shadow-[0_0_15px_rgba(244,63,94,0.5)]")} onClick={() => {playButtonSound(); if (powerups.bomb <= 0) setIsShopOpen(true); else setActivePowerup(activePowerup === 'bomb' ? null : 'bomb'); }}><Bomb className="w-4 h-4" /><span className="text-[7px] font-black">{powerups.bomb}</span></Button>
+           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => {playButtonSound(); useShuffle(); }}><Zap className={cn("w-4 h-4", powerups.shuffle > 0 ? "text-yellow-400" : "text-muted-foreground")} /><span className="text-[7px] font-black">{powerups.shuffle}</span></Button>
+           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => {playButtonSound(); setIsShopOpen(true); }}><ShoppingBag className="w-4 h-4 text-primary" /><span className="text-[7px] font-black uppercase">Shop</span></Button>
+           <Button variant="ghost" className="flex flex-col h-12 w-12 gap-0.5 rounded-lg" onClick={() => {playButtonSound(); resetGameState(); }}><RefreshCw className="w-4 h-4 opacity-40" /></Button>
         </div>
         <div className="flex justify-around items-center h-[110px] glass-panel rounded-[1.5rem] border border-white/5 p-3 overflow-hidden relative">
           {availableShapes.map((shape, i) => (
@@ -853,7 +1044,7 @@ export default function PuzzlifyBlocks() {
                  <p className="text-[10px] font-bold text-white mb-1 uppercase tracking-widest opacity-60">Objective</p>
                  <p className="text-lg font-black text-secondary">{currentLevel.objective.type === 'score' ? `Reach ${currentLevel.objective.target} pts` : `Clear ${currentLevel.objective.target} lines`}</p>
               </div>
-              <Button className="w-full h-14 bg-primary text-primary-foreground text-lg font-black italic rounded-2xl shadow-xl hover:scale-105 active:scale-95 transition-all" onClick={() => setShowLevelIntro(false)}>INITIALIZE</Button>
+              <Button className="w-full h-14 bg-primary text-primary-foreground text-lg font-black italic rounded-2xl shadow-xl hover:scale-105 active:scale-95 transition-all" onClick={() => {playButtonSound(); setShowLevelIntro(false); }}>INITIALIZE</Button>
            </Card>
         </div>
       )}
@@ -862,7 +1053,7 @@ export default function PuzzlifyBlocks() {
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-6 animate-in zoom-in duration-500">
            <Card className="max-w-[320px] w-full p-8 border-white/5 bg-white/[0.02] glass-panel text-center space-y-6 rounded-[2rem]">
               <h2 className="text-3xl font-black italic tracking-tighter text-white uppercase">PROTOCOL FULFILLED</h2>
-              <Button className="w-full h-14 bg-secondary text-secondary-foreground text-lg font-black italic rounded-2xl shadow-2xl flex items-center justify-center gap-2" onClick={() => { if (currentLevel) { const nextLvl = getLevel(currentLevel.id + 1); startLevel(nextLvl); } }}>NEXT MISSION <ArrowRight className="w-5 h-5" /></Button>
+              <Button className="w-full h-14 bg-secondary text-secondary-foreground text-lg font-black italic rounded-2xl shadow-2xl flex items-center justify-center gap-2" onClick={() => {playButtonSound(); if (currentLevel) { const nextLvl = getLevel(currentLevel.id + 1); startLevel(nextLvl); } }}>NEXT MISSION <ArrowRight className="w-5 h-5" /></Button>
            </Card>
         </div>
       )}
@@ -875,11 +1066,21 @@ export default function PuzzlifyBlocks() {
               <div className="bg-white/5 p-4 rounded-xl"><p className="text-[9px] uppercase font-black text-muted-foreground">Score</p><p className="font-headline text-2xl font-black text-secondary">{score}</p></div>
               <div className="bg-white/5 p-4 rounded-xl"><p className="text-[9px] uppercase font-black text-muted-foreground">Best</p><p className="font-headline text-2xl font-black text-primary">{highScore}</p></div>
             </div>
-            <Button className="w-full h-16 bg-primary text-primary-foreground text-lg font-black italic rounded-2xl shadow-2xl uppercase" onClick={() => resetGameState()}>Retry</Button>
+            <Button className="w-full h-16 bg-primary text-primary-foreground text-lg font-black italic rounded-2xl shadow-2xl uppercase" onClick={() => {playButtonSound(); resetGameState(); }}>Retry</Button>
           </Card>
         </div>
       )}
       {ShopUI}
+      <SettingsDialog
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+        musicEnabled={musicEnabled}
+        setMusicEnabled={setMusicEnabled}
+        soundEnabled={soundEnabled}
+        setSoundEnabled={setSoundEnabled}
+        vibrationEnabled={vibrationEnabled}
+        setVibrationEnabled={setVibrationEnabled}
+      />
     </div>
   );
 }
