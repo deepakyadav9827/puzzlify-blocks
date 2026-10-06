@@ -38,17 +38,33 @@
 }
 
 .grid-cell {
-  background: rgba(255, 255, 255, 0.02);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: rgba(60, 80, 90, 0.10);
+  box-shadow:
+    inset 0 0 0 1px rgba(40, 55, 65, 0.16),
+    inset 0 1px 2px rgba(255, 255, 255, 0.18);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border-radius: 6px; 
+  border-radius: 6px;
 }
 
 .line-preview-highlight {
-  background: rgba(239, 68, 68, 0.4) !important;
-  box-shadow: inset 0 0 25px rgba(239, 68, 68, 0.6), 0 0 20px rgba(239, 68, 68, 0.4) !important;
-  border-radius: 6px;
-  @apply scale-[0.98];
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.55),
+    0 0 10px rgba(255, 255, 255, 0.35);
+  filter: brightness(1.08);
+  transition: all 120ms ease;
+}
+
+@keyframes line-preview-pulse {
+  0%, 100% {
+    filter: brightness(1);
+    opacity: 0.8;
+  }
+
+  50% {
+    filter: brightness(1.35);
+    opacity: 1;
+  }
 }
 
 .block-unit {
@@ -94,6 +110,8 @@
   background: rgba(34, 197, 94, 0.25);
   box-shadow: inset 0 0 0 2px rgba(34, 197, 94, 0.7);
   backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 
 .block-ghost-invalid {
@@ -101,6 +119,44 @@
   background: rgba(239, 68, 68, 0.25);
   box-shadow: inset 0 0 0 2px rgba(239, 68, 68, 0.6);
   backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.block-ghost-line-clear {
+  background: rgba(255, 255, 255, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 5px;
+  box-shadow:
+    0 0 10px rgba(255, 255, 255, 0.55),
+    inset 0 0 8px rgba(255, 255, 255, 0.35);
+  animation: line-clear-preview-pulse 500ms ease-in-out infinite alternate;
+}
+
+@keyframes line-clear-preview-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes line-clear-ghost-pulse {
+  0%, 100% {
+    transform: scale(0.96);
+    filter: brightness(1);
+    opacity: 0.75;
+  }
+
+  50% {
+    transform: scale(1);
+    filter: brightness(1.6);
+    opacity: 1;
+  }
 }
 
 @keyframes combo-pop {
@@ -127,6 +183,8 @@
 
 .glass-panel {
   background: rgba(255, 255, 255, 0.04);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 5px 20px -5px rgba(0, 0, 0, 0.5);
@@ -141,26 +199,74 @@
 
   25% {
     transform: scale(1.08);
-    filter: brightness(2.5);
-    box-shadow: 0 0 18px rgba(255,255,255,.6);
+    filter: brightness(1.8) saturate(1.4);
+    box-shadow:
+      0 0 18px var(--line-clear-color),
+      0 0 8px var(--line-clear-color);
   }
 
   60% {
     transform: scale(1.18);
-    filter: brightness(4);
-    box-shadow: 0 0 30px rgba(255,255,255,.9);
+    filter: brightness(2.8) saturate(1.6);
+    box-shadow:
+      0 0 30px var(--line-clear-color),
+      0 0 15px var(--line-clear-color);
   }
 
   100% {
     transform: scale(0);
-    filter: brightness(8);
+    filter: brightness(4) saturate(1.8);
     opacity: 0;
-    box-shadow: 0 0 45px rgba(255,255,255,1);
+    box-shadow:
+      0 0 45px var(--line-clear-color),
+      0 0 20px var(--line-clear-color);
   }
 }
 
 .animate-line-burst {
-  animation: line-burst 320ms cubic-bezier(.22,1,.36,1) forwards;
+  --line-clear-color: #22d3ee;
+
+  animation:
+    line-burst 320ms cubic-bezier(.22,1,.36,1) forwards;
+
+  will-change: transform, filter, opacity, box-shadow;
+}
+
+.line-clear-block {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--line-clear-color) 65%, white),
+    var(--line-clear-color)
+  ) !important;
+
+  box-shadow:
+    0 0 18px var(--line-clear-color),
+    0 0 10px var(--line-clear-color),
+    inset 0 0 8px rgba(255, 255, 255, 0.35);
+
+  animation: line-clear-block 320ms cubic-bezier(.22,1,.36,1) forwards;
+
+  z-index: 30;
+}
+
+@keyframes line-clear-block {
+  0% {
+    transform: scale(1);
+    filter: brightness(1.2);
+    opacity: 1;
+  }
+
+  45% {
+    transform: scale(1.12);
+    filter: brightness(2);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(0);
+    filter: brightness(3);
+    opacity: 0;
+  }
 }
 
 @keyframes block-place {

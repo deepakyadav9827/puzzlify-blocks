@@ -50,4 +50,46 @@ export function getLevel(id: number): Level {
   };
 }
 
+export function getGoldenLevel(id: number): Level {
+  const objectiveTypes: ('score' | 'lines')[] = ['score', 'lines'];
+  const type = objectiveTypes[(id - 1) % objectiveTypes.length];
+
+  let target = 0;
+  let hint = "";
+
+  if (type === 'score') {
+    // Golden Mode = harder than Adventure
+    target = 1400 + (id * 450);
+    hint = "Golden Protocol: Higher scores require stronger combos and smarter placements.";
+  } else {
+    // Golden Mode = harder line targets
+    target = 8 + Math.floor(id / 1.2);
+    hint = "Golden Protocol: Clear more lines with limited space and careful block placement.";
+  }
+
+  const goldenTitles = [
+    "Aurora",
+    "Solaris",
+    "Eclipse",
+    "Inferno",
+    "Celestial",
+    "Vanguard",
+    "Eternal",
+    "Royal",
+    "Crown",
+    "Legend"
+  ];
+
+  const titleBase = goldenTitles[(id - 1) % goldenTitles.length];
+  const title = `${titleBase} ${Math.floor((id - 1) / goldenTitles.length) + 1}`;
+
+  return {
+    id,
+    title: title.toUpperCase(),
+    description: `Golden Protocol: ${type.toUpperCase()}`,
+    objective: { type, target },
+    hint
+  };
+}
+
 export const INITIAL_LEVEL_COUNT = 100;

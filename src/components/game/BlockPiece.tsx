@@ -8,9 +8,15 @@ interface BlockPieceProps {
   shape: Shape;
   index: number;
   isDragging?: boolean;
+  blockColor?: string;
 }
 
-export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging }) => {
+export const BlockPiece: React.FC<BlockPieceProps> = ({
+  shape,
+  index,
+  isDragging,
+  blockColor,
+}) => {
   // Mobile-optimized unit sizes - Reduced for compact mobile layout
   // tray (20px) for compactness, grid/drag (40px) to match refined matrix scale
   const UNIT_SIZE = isDragging ? 40 : 20; 
@@ -39,10 +45,12 @@ export const BlockPiece: React.FC<BlockPieceProps> = ({ shape, index, isDragging
             padding: '1px'
           }}
         >
-          <div className={cn(
-            "block-unit w-full h-full", 
-            shape.color || 'primary'
-          )} />
+          <div
+  className="block-unit w-full h-full"
+  style={{
+    background: `linear-gradient(145deg, ${blockColor}, ${blockColor})`,
+  }}
+/>
         </div>
       ))}
     </div>
