@@ -10,7 +10,7 @@ import {
   showRewardedAd,
 } from '@/lib/admob';
 import { 
-  Grid, 
+  Grid,
   Shape, 
   createEmptyGrid, 
   getRandomShapes, 
@@ -783,7 +783,10 @@ setTimeout(() => {
     setDraggedShapeIndex(null);
     setHoverCell(null);
     gridRectRef.current = null;
-  }, [draggedShapeIndex, availableShapes, hoverCell, grid, score, linesCleared, combo, refreshPiecesIfNeeded, checkLevelProgress, isResolvingMove]);
+  }, [draggedShapeIndex, availableShapes, hoverCell, grid, score, linesCleared, combo, refreshPiecesIfNeeded, checkLevelProgress, isResolvingMove
+
+    
+  ]);
 
   useEffect(() => {
   const handlePopState = () => {
